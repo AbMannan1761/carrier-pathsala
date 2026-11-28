@@ -56,7 +56,7 @@ export function Navbar({
         </button>
 
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-1 lg:flex">
+        <nav className="hidden items-center gap-1 xl:flex">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -96,7 +96,7 @@ export function Navbar({
         </nav>
 
         {/* Role Switcher / Teacher Login */}
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           {role === 'teacher' ? (
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800 font-bn">
@@ -132,7 +132,7 @@ export function Navbar({
         {/* Mobile menu button */}
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="cursor-pointer rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+          className="cursor-pointer rounded-lg p-2 text-slate-600 hover:bg-slate-100 xl:hidden"
           aria-label="Toggle Menu"
         >
           {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -141,7 +141,7 @@ export function Navbar({
 
       {/* Mobile Nav */}
       {mobileOpen && (
-        <div className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden space-y-3">
+        <div className="border-t border-slate-100 bg-white px-4 py-3 xl:hidden space-y-3">
           <div className="grid grid-cols-2 gap-2">
             {visibleNavItems.map((item) => {
               const Icon = item.icon;

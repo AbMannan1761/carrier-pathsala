@@ -36,6 +36,16 @@ export function Footer({ onNavigate }) {
                 প্রশ্ন আপলোড ও গুগল ফর্ম
               </button>
             </li>
+            <li>
+              <a
+                href="./guide.html"
+                target="_blank"
+                rel="noreferrer"
+                className="text-emerald-400 hover:text-amber-300 font-bold"
+              >
+                ব্যবহার নির্দেশনা ও রিপোর্ট ↗
+              </a>
+            </li>
           </ul>
         </div>
 

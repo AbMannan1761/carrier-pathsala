@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>নির্দেশনা ও প্রজেক্ট রিপোর্ট — Career Pathshala (ক্যারিয়ার পাঠশালা)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --emerald-950: #022c22;
+      --emerald-800: #065f46;
+      --emerald-700: #047857;
+      --emerald-600: #059669;
+      --emerald-50: #ecfdf5;
+      --amber-400: #fbbf24;
+      --amber-50: #fffbeb;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-50: #f8fafc;
+      --white: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
+      background-color: var(--slate-50);
+      color: var(--slate-900);
+      line-height: 1.7;
+    }
+
+    .en {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    /* Top Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--slate-200);
+    }
+
+    .nav-container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--slate-900);
+    }
+
+    .brand-title {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .brand-title span {
+      color: var(--emerald-600);
+    }
+
+    .brand-sub {
+      font-size: 0.75rem;
+      color: var(--slate-500);
+      font-weight: 600;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-links a,
+    .btn-print {
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      transition: all 0.2s ease;
+      cursor: pointer;
+    }
+
+    .nav-links a {
+      color: var(--slate-700);
+      background: transparent;
+    }
+
+    .nav-links a:hover {
+      background: var(--emerald-50);
+      color: var(--emerald-700);
+    }
+
+    .btn-primary {
+      background: var(--emerald-600) !important;
+      color: var(--white) !important;
+      border: none;
+    }
+
+    .btn-primary:hover {
+      background: var(--emerald-700) !important;
+    }
+
+    .btn-print {
+      background: var(--amber-400);
+      color: var(--slate-900);
+      border: none;
+      font-family: inherit;
+      font-weight: 700;
+    }
+
+    .btn-print:hover {
+      background: #f59e0b;
+    }
+
+    /* Hero Banner */
+    .hero {
+      background: linear-gradient(135deg, var(--emerald-950), var(--emerald-800));
+      color: var(--white);
+      padding: 56px 20px;
+    }
+
+    .hero-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .hero h1 {
+      font-size: clamp(1.75rem, 3.5vw, 2.75rem);
+      font-weight: 800;
+      line-height: 1.25;
+      margin-bottom: 12px;
+    }
+
+    .hero p {
+      max-width: 760px;
+      color: #d1fae5;
+      font-size: 1.05rem;
+    }
+
+    .hero-meta {
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .meta-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 14px 18px;
+    }
+
+    .meta-label {
+      font-size: 0.75rem;
+      color: #a7f3d0;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .meta-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--white);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    /* Main Content */
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 40px 20px 64px;
+    }
+
+    section {
+      margin-bottom: 48px;
+    }
+
+    .section-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--emerald-600);
+    }
+
+    .section-title {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--slate-900);
+      margin-top: 4px;
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 20px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--slate-900);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card p,
+    .card li {
+      color: var(--slate-700);
+      font-size: 0.95rem;
+    }
+
+    .card ul,
+    .card ol {
+      padding-left: 20px;
+      margin-top: 8px;
+    }
+
+    .card li {
+      margin-bottom: 6px;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--emerald-50);
+      color: var(--emerald-700);
+      margin-bottom: 8px;
+    }
+
+    .pill-amber {
+      background: var(--amber-50);
+      color: #b45309;
+    }
+
+    .highlight-box {
+      background: var(--emerald-50);
+      border: 1px solid #a7f3d0;
+      border-radius: 16px;
+      padding: 20px 24px;
+      margin-top: 16px;
+    }
+
+    .highlight-box strong {
+      color: var(--emerald-800);
+    }
+
+    code {
+      background: #f1f5f9;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-family: Consolas, monospace;
+      font-size: 0.85em;
+      color: #0f172a;
+    }
+
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 16px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-size: 0.85rem;
+      line-height: 1.5;
+      margin-top: 12px;
+      font-family: Consolas, monospace;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--white);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--slate-200);
+    }
+
+    th,
+    td {
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--slate-200);
+      font-size: 0.92rem;
+    }
+
+    th {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: var(--slate-900);
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    footer {
+      background: var(--slate-900);
+      color: #94a3b8;
+      text-align: center;
+      padding: 24px 20px;
+      font-size: 0.85rem;
+    }
+
+    @media print {
+      header,
+      .btn-print,
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: white;
+      }
+      .card {
+        box-shadow: none;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Navigation -->
+  <header>
+    <div class="nav-container">
+      <a href="#report" class="brand">
+        <svg width="36" height="36" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#059669" />
+              <stop offset="100%" stop-color="#0F766E" />
+            </linearGradient>
+          </defs>
+          <rect width="64" height="64" rx="16" fill="url(#g1)" />
+          <path d="M14 44V22C14 20.3431 15.3431 19 17 19H27C29.7614 19 32 21.2386 32 24V46C32 44.3431 30.6569 43 29 43H17C15.3431 43 14 43.4477 14 44Z" fill="#FFFFFF" />
+          <path d="M50 44V22C50 20.3431 48.6569 19 47 19H37C34.2386 19 32 21.2386 32 24V46C32 44.3431 33.3431 43 35 43H47C48.6569 43 50 43.4477 50 44Z" fill="#D1FAE5" />
+          <path d="M32 10L39 17H34.5V27H29.5V17H25L32 10Z" fill="#FBBF24" />
+          <circle cx="32" cy="49" r="2.5" fill="#FBBF24" />
+        </svg>
+        <div>
+          <div class="brand-title">Career <span>Pathshala</span></div>
+          <div class="brand-sub">প্রজেক্ট রিপোর্ট ও ব্যবহার নির্দেশনা পোর্টাল</div>
+        </div>
+      </a>
+
+      <nav class="nav-links no-print">
+        <a href="#report">প্রজেক্ট রিপোর্ট</a>
+        <a href="#student-guide">পরীক্ষার্থী নির্দেশনা</a>
+        <a href="#teacher-guide">শিক্ষক/পরীক্ষক গাইড</a>
+        <a href="#tech-specs">টেকনিক্যাল ও ক্যাপাসিটি</a>
+        <button class="btn-print" onclick="window.print()">প্রিন্ট / PDF সেভ করুন</button>
+        <a href="https://abmannan1761.github.io/carrier-pathsala/" target="_blank" class="btn-primary">মূল ওয়েবসাইট ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <div class="hero">
+    <div class="hero-inner">
+      <span class="badge">Client Delivery Report &amp; User Manual</span>
+      <h1>Career Pathshala (ক্যারিয়ার পাঠশালা) — পূর্ণাঙ্গ EdTech ও স্মার্ট MCQ প্ল্যাটফর্ম</h1>
+      <p>
+        LGED, BCS, প্রাইমারি শিক্ষক, ব্যাংক জব এবং NTRCA পরীক্ষার প্রস্তুতির জন্য তৈরি একটি আধুনিক, মোবাইল-বান্ধব ও ক্লাউড-সংযুক্ত অনলাইন শিক্ষা এবং নেগেটিভ মার্কিং মূল্যায়ন প্ল্যাটফর্ম।
+      </p>
+
+      <div class="hero-meta">
+        <div class="meta-box">
+          <div class="meta-label">লাইভ ওয়েবসাইট</div>
+          <div class="meta-val en">abmannan1761.github.io/carrier-pathsala</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">ক্লাউড ডেটাবেস</div>
+          <div class="meta-val en">Supabase (Serverless PostgreSQL)</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">ডিফল্ট শিক্ষক পিন</div>
+          <div class="meta-val en">2026 (পরিবর্তনযোগ্য)</div>
+        </div>
+        <div class="meta-box">
+          <div class="meta-label">প্রিলোডেড প্রশ্ন</div>
+          <div class="meta-val">৬০টি LGED বাংলা MCQ</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <main>
+
+    <!-- Section 1: Project Report -->
+    <section id="report">
+      <div class="section-tag">Executive Summary</div>
+      <h2 class="section-title">১. প্রজেক্ট রিপোর্ট: আমরা কী কী তৈরি করেছি</h2>
+
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill">Branding &amp; UI</span>
+          <h3>কাস্টম লোগো ও EdTech ডিজাইন</h3>
+          <p>
+            <strong>Career Pathshala (ক্যারিয়ার পাঠশালা)</strong> নামে নিজস্ব কাস্টম SVG লোগো, দ্বিভাষিক (বাংলা + ইংরেজি) আধুনিক ইন্টারফেস এবং ডেস্কটপ ও মোবাইল-বান্ধব রেসপন্সিভ ডিজাইন।
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="pill">Core Exam Engine</span>
+          <h3>নেগেটিভ মার্কিং MCQ সিস্টেম</h3>
+          <p>
+            আপনার প্রদত্ত LGED Word ফাইল থেকে <strong>৬০টি প্রশ্ন</strong> (বাংলা সাহিত্য ২৩টি + বাংলা ব্যাকরণ ৩৭টি) সংযুক্ত করে ৩টি মডেল টেস্ট তৈরি করা হয়েছে। ভুল উত্তরে <code>-0.25</code>, <code>-0.50</code> বা <code>0</code> নেগেটিভ মার্কিং সেট করা যায়।
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="pill">OMR &amp; Analytics</span>
+          <h3>লাইভ টাইমার ও সমাধান</h3>
+          <p>
+            পরীক্ষা চলাকালীন কাউন্টডাউন টাইমার, প্রশ্ন নেভিগেটর (উত্তরকৃত/রিভিউ/বাকি), এবং সাবমিটের সাথে সাথে নেট স্কোর, সঠিক-ভুল বিশ্লেষণ ও ব্যাখ্যাসহ সমাধান দেখায়।
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="pill">Courses &amp; Notes</span>
+          <h3>কোর্স ক্যাটালগ ও স্টাডি নোটস</h3>
+          <p>
+            LGED, BCS, Primary, Bank ও NTRCA-এর ৬টি কোর্স, সিলেবাস প্রিভিউ, এনরোলমেন্ট সিস্টেম এবং পরীক্ষার আগে দ্রুত রিভিশনের জন্য ফ্রি স্টাডি নোটস সেকশন।
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="pill">Role Separation</span>
+          <h3>পরীক্ষার্থী ও পরীক্ষক আলাদা</h3>
+          <p>
+            সাধারণ শিক্ষার্থীরা শুধু পরীক্ষা, কোর্স ও রেজাল্ট দেখতে পারবে। শিক্ষক বা পরীক্ষক পিন (<code>2026</code>) দিয়ে লগইন করলে প্রশ্ন আপলোড ও গুগল ফর্ম প্যানেল চালু হবে।
+          </p>
+        </div>
+
+        <div class="card">
+          <span class="pill">Cloud &amp; Forms</span>
+          <h3>Supabase + Google Form</h3>
+          <p>
+            কোনো আলাদা সার্ভার ছাড়াই <strong>Supabase</strong> ক্লাউড ডেটাবেসে প্রশ্ন ও রেজাল্ট সেভ হয়। পাশাপাশি Word/Text থেকে বাল্ক প্রশ্ন আপলোড, CSV এক্সপোর্ট ও Google Form এম্বেড করা যায়।
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Student Guide -->
+    <section id="student-guide">
+      <div class="section-tag">For Examinees</div>
+      <h2 class="section-title">২. পরীক্ষার্থী (Student) ব্যবহার নির্দেশনা</h2>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>📝 কীভাবে মডেল টেস্ট দেবেন?</h3>
+          <ol>
+            <li>ওয়েবসাইটে ঢুকে <strong>"মডেল টেস্ট (MCQ)"</strong> বা হোম পেজের <strong>"এখনই পরীক্ষা দিন"</strong> বাটনে ক্লিক করুন।</li>
+            <li>তালিকা থেকে পছন্দের টেস্ট বেছে নিন (যেমন: <em>এলজিইডি মডেল CP - ৬০ প্রশ্ন</em>)।</li>
+            <li>আপনার নাম লিখুন এবং নেগেটিভ মার্কিং (<code>-0.25</code> বা <code>-0.50</code>) ও মোড (<strong>লাইভ এক্সাম</strong> নাকি <strong>প্র্যাকটিস</strong>) সিলেক্ট করুন।</li>
+            <li><strong>"পরীক্ষা শুরু করুন"</strong> চাপলেই টাইমার ও OMR শিটসহ পরীক্ষা শুরু হবে।</li>
+            <li>ডান পাশের OMR নম্বর বক্সে ক্লিক করে যেকোনো প্রশ্নে যাওয়া যাবে এবং কঠিন প্রশ্ন <strong>"রিভিউয়ের জন্য রাখুন"</strong> মার্ক করা যাবে।</li>
+            <li>শেষে <strong>"সাবমিট করুন"</strong> চাপলেই নেট স্কোর, মোট নেগেটিভ কর্তন এবং প্রতিটি প্রশ্নের সঠিক উত্তর ও ব্যাখ্যা দেখাবে।</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h3>📊 ড্যাশবোর্ড ও অন্যান্য সুবিধা</h3>
+          <ul>
+            <li><strong>ড্যাশবোর্ড:</strong> আপনি এ পর্যন্ত কয়টি পরীক্ষা দিয়েছেন, সর্বোচ্চ নেট স্কোর, এবং গড় সঠিকতার হার দেখতে পারবেন।</li>
+            <li><strong>কোর্সসমূহ:</strong> ক্যাটাগরি (LGED, BCS, Bank) ফিল্টার করে কোর্সের সিলেবাস দেখতে ও এনরোল করতে পারবেন।</li>
+            <li><strong>স্টাডি নোটস:</strong> বাংলা সাহিত্য, ব্যাকরণ ও নেগেটিভ মার্কিং এড়ানোর কৌশল ফ্রি পড়তে পারবেন।</li>
+            <li><strong>নিরাপত্তা:</strong> শিক্ষার্থীদের জন্য "প্রশ্ন আপলোড" প্যানেল লুকানো থাকে, ফলে কেউ প্রশ্ন পরিবর্তন বা ডিলিট করতে পারবে না।</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Teacher / Examiner Guide -->
+    <section id="teacher-guide">
+      <div class="section-tag">For Teachers &amp; Admins</div>
+      <h2 class="section-title">৩. শিক্ষক / পরীক্ষক (Examiner) ব্যবহার নির্দেশনা</h2>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="pill pill-amber">ধাপ ১: লগইন ও পিন পরিবর্তন</span>
+          <h3>🔐 পরীক্ষক প্যানেলে প্রবেশ</h3>
+          <ol>
+            <li>উপরের নেভিগেশন বারের ডান পাশে <strong>"শিক্ষক / পরীক্ষক লগইন"</strong> বাটনে ক্লিক করুন।</li>
+            <li>ডিফল্ট পিন <code>2026</code> দিয়ে প্রবেশ করুন।</li>
+            <li>মেনুতে <strong>"প্রশ্ন আপলোড ও ফর্ম"</strong> ট্যাবটি চালু হবে।</li>
+            <li>প্যানেলের ডান কোণা থেকে যেকোনো সময় আপনার পছন্দের নতুন গোপন পিন সেট করে নিতে পারবেন।</li>
+            <li>কাজ শেষে <strong>"লগআউট"</strong> চাপলেই সাইট আবার সাধারণ শিক্ষার্থী মোডে চলে যাবে।</li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <span class="pill pill-amber">ধাপ ২: প্রশ্ন আপলোড ও Google Form</span>
+          <h3>📤 নতুন MCQ সেট তৈরি করা</h3>
+          <ol>
+            <li><strong>"প্রশ্ন আপলোড ও ফর্ম"</strong> ট্যাবে গিয়ে পরীক্ষার নাম, সময় (মিনিট) ও নেগেটিভ মার্কিং দিন।</li>
+            <li>আপনার Word/PDF ফাইল থেকে প্রশ্ন কপি করে টেক্সট বক্সে পেস্ট করুন (অথবা <code>.txt</code> / <code>.json</code> ফাইল আপলোড করুন)।</li>
+            <li><strong>"প্ল্যাটফর্মে পাবলিশ করুন"</strong> বাটনে ক্লিক করলেই প্রশ্নটি লাইভ Supabase ডেটাবেসে সেভ হবে এবং সব শিক্ষার্থী পরীক্ষা দিতে পারবে।</li>
+            <li>নিচে <strong>Google Form</strong> সেকশনে যেকোনো ফর্মের লিংক পেস্ট করলে সরাসরি ওয়েবসাইটের ভেতরেই গুগল ফর্ম এম্বেড হয়ে যাবে।</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="highlight-box">
+        <strong>বাল্ক প্রশ্ন আপলোডের সঠিক ফরম্যাট (Word/Text থেকে কপি-পেস্টের জন্য):</strong>
+        <pre>1. বাংলা সাহিত্যের প্রাচীনতম নিদর্শন কোনটি?
+ক. শ্রীকৃষ্ণকীর্তন
+খ. চর্যাপদ
+গ. মঙ্গলকাব্য
+ঘ. বৈষ্ণব পদাবলি
+সঠিক উত্তর: খ. চর্যাপদ | ব্যাখ্যা: হরপ্রসাদ শাস্ত্রী ১৯০৭ সালে এটি আবিষ্কার করেন।</pre>
+      </div>
+    </section>
+
+    <!-- Section 4: Tech Specs & Capacity -->
+    <section id="tech-specs">
+      <div class="section-tag">Architecture &amp; Limits</div>
+      <h2 class="section-title">৪. টেকনিক্যাল তথ্য, স্পেস ও ধারণক্ষমতা</h2>
+
+      <table>
+        <thead>
+          <tr>
+            <th>বিষয়</th>
+            <th>ব্যবহৃত প্রযুক্তি / প্ল্যাটফর্ম</th>
+            <th>ফ্রি ক্যাপাসিটি ও সুবিধা</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>ফ্রন্টএন্ড ওয়েবসাইট</strong></td>
+            <td class="en">React 19 + Vite + Tailwind CSS</td>
+            <td>অত্যন্ত দ্রুতগতির সিঙ্গেল-পেজ অ্যাপ, মাত্র ~600 KB সাইজ</td>
+          </tr>
+          <tr>
+            <td><strong>হোস্টিং</strong></td>
+            <td class="en">GitHub Pages (Auto CI/CD)</td>
+            <td>1 GB স্টোরেজ ও মাসে 100 GB ব্যান্ডউইথ (প্রায় ৫ লাখ ভিজিট/মাস)</td>
+          </tr>
+          <tr>
+            <td><strong>লাইভ ডেটাবেস</strong></td>
+            <td class="en">Supabase (Serverless PostgreSQL)</td>
+            <td>500 MB ডেটাবেস (১,০০০+ পরীক্ষা ও ৫ লাখ+ রেজাল্ট রাখা সম্ভব)</td>
+          </tr>
+          <tr>
+            <td><strong>একসাথে পরীক্ষার্থী</strong></td>
+            <td class="en">Client-Side Timer + Cloud Submit</td>
+            <td>একসাথে <strong>৫০০ – ১,০০০+ শিক্ষার্থী</strong> নির্বিঘ্নে পরীক্ষা দিতে পারবে</td>
+          </tr>
+          <tr>
+            <td><strong>সাপোর্টেড এক্সপোর্ট</strong></td>
+            <td class="en">CSV (Excel / Google Forms Ready)</td>
+            <td>যেকোনো মডেল টেস্ট ১ ক্লিকে CSV আকারে ডাউনলোডযোগ্য</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>© 2026 Career Pathshala (ক্যারিয়ার পাঠশালা) — Client Delivery Report &amp; User Guide Portal</p>
+  </footer>
+
+</body>
+</html>
