@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import {
   CheckCircle2,
+  Download,
   ExternalLink,
   FileText,
   Link2,
   PlusCircle,
   Trash2,
   Upload,
+  Users,
 } from 'lucide-react';
 import { parseMCQText } from '../utils/questionParser';
 
@@ -27,6 +29,8 @@ export function UploadAndFormsView({
   onDeleteGoogleForm,
   teacherPin,
   onUpdateTeacherPin,
+  registrations = [],
+  onClearRegistrations,
 }) {
   const [newPin, setNewPin] = useState(teacherPin || '2026');
   const [pinSaved, setPinSaved] = useState(false);
@@ -444,6 +448,94 @@ export function UploadAndFormsView({
               উপরে আপনার Google Form-এর লিংক পেস্ট করে &ldquo;ফর্ম যুক্ত করুন&rdquo; বাটনে ক্লিক করলে
               এখানে সরাসরি ফর্মটি লোড হবে।
             </span>
+          </div>
+        )}
+      </section>
+
+      {/* Section 3: Registered Examinees (Form Submissions) */}
+      <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 font-en">
+              <Users className="h-3.5 w-3.5" /> Examinee Registrations ({registrations.length})
+            </span>
+            <h2 className="mt-2 text-xl font-extrabold text-slate-900 font-bn">
+              নিবন্ধিত পরীক্ষার্থীদের তালিকা (ফর্ম পূরণকৃত তথ্য)
+            </h2>
+          </div>
+
+          {registrations.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const headers = ['Name', 'Mobile', 'Email', 'District', 'Exam', 'Date'];
+                  const rows = registrations.map((r) => [
+                    `"${(r.studentName || '').replace(/"/g, '""')}"`,
+                    `"${(r.mobile || '').replace(/"/g, '""')}"`,
+                    `"${(r.email || '').replace(/"/g, '""')}"`,
+                    `"${(r.district || '').replace(/"/g, '""')}"`,
+                    `"${(r.examTitle || '').replace(/"/g, '""')}"`,
+                    `"${(r.date || '').replace(/"/g, '""')}"`,
+                  ]);
+                  const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+                  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'career-pathshala-examinees.csv';
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 font-bn"
+              >
+                <Download className="h-4 w-4" />
+                <span>CSV ডাউনলোড (Excel)</span>
+              </button>
+              {onClearRegistrations && (
+                <button
+                  type="button"
+                  onClick={onClearRegistrations}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 font-bn"
+                >
+                  <Trash2 className="h-3.5 w-3.5" /> তালিকা মুছুন
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {registrations.length === 0 ? (
+          <div className="mt-5 rounded-2xl bg-slate-50 p-6 text-center text-sm text-slate-500 font-bn">
+            এখনো কোনো পরীক্ষার্থী ফর্ম পূরণ করেনি। পরীক্ষার্থীরা পরীক্ষা শুরু করার আগে ফর্ম পূরণ করলেই
+            তাদের নাম, মোবাইল নম্বর ও তথ্য এখানে জমা হবে।
+          </div>
+        ) : (
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="border-b border-slate-200 text-xs text-slate-500 font-bn">
+                  <th className="py-3 pr-4">পরীক্ষার্থীর নাম</th>
+                  <th className="py-3 pr-4">মোবাইল নম্বর</th>
+                  <th className="py-3 pr-4">ইমেইল</th>
+                  <th className="py-3 pr-4">জেলা / প্রতিষ্ঠান</th>
+                  <th className="py-3 pr-4">পরীক্ষা</th>
+                  <th className="py-3">সময়</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 font-bn">
+                {registrations.map((reg) => (
+                  <tr key={reg.id}>
+                    <td className="py-3 pr-4 font-bold text-slate-900">{reg.studentName}</td>
+                    <td className="py-3 pr-4 font-bold text-emerald-700 font-en">{reg.mobile}</td>
+                    <td className="py-3 pr-4 text-xs text-slate-600 font-en">{reg.email || '—'}</td>
+                    <td className="py-3 pr-4 text-slate-700">{reg.district || '—'}</td>
+                    <td className="py-3 pr-4 text-xs text-slate-600">{reg.examTitle}</td>
+                    <td className="py-3 text-xs text-slate-500">{reg.date}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>

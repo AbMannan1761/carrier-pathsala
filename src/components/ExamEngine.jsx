@@ -24,18 +24,28 @@ function formatTime(totalSeconds) {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function ExamEngine({ exams, initialExamId, onSaveResult }) {
+export function ExamEngine({ exams, initialExamId, onSaveResult, onRegisterExaminee }) {
   const [selectedExamId, setSelectedExamId] = useState(initialExamId || exams[0]?.id);
   const selectedExam = useMemo(
     () => exams.find((e) => e.id === selectedExamId) || exams[0],
     [exams, selectedExamId]
   );
 
-  // Setup state
+  // Setup & Registration Form state
   const [stage, setStage] = useState('setup'); // 'setup' | 'running' | 'result'
   const [studentName, setStudentName] = useState(
-    () => localStorage.getItem('cp_student_name') || 'শিক্ষার্থী'
+    () => localStorage.getItem('cp_student_name') || ''
   );
+  const [studentMobile, setStudentMobile] = useState(
+    () => localStorage.getItem('cp_student_mobile') || ''
+  );
+  const [studentEmail, setStudentEmail] = useState(
+    () => localStorage.getItem('cp_student_email') || ''
+  );
+  const [studentDistrict, setStudentDistrict] = useState(
+    () => localStorage.getItem('cp_student_district') || ''
+  );
+  const [formError, setFormError] = useState('');
   const [negativeMark, setNegativeMark] = useState(0.25);
   const [examMode, setExamMode] = useState('exam'); // 'exam' | 'practice'
   const [shuffleQuestions, setShuffleQuestions] = useState(false);
@@ -82,7 +92,33 @@ export function ExamEngine({ exams, initialExamId, onSaveResult }) {
   }, [stage, examMode]);
 
   const startExam = () => {
-    localStorage.setItem('cp_student_name', studentName.trim() || 'শিক্ষার্থী');
+    if (!studentName.trim()) {
+      setFormError('অনুগ্রহ করে পরীক্ষার্থীর পূর্ণ নাম লিখুন।');
+      return;
+    }
+    if (!studentMobile.trim() || studentMobile.trim().length < 10) {
+      setFormError('অনুগ্রহ করে সঠিক মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)।');
+      return;
+    }
+    setFormError('');
+    localStorage.setItem('cp_student_name', studentName.trim());
+    localStorage.setItem('cp_student_mobile', studentMobile.trim());
+    localStorage.setItem('cp_student_email', studentEmail.trim());
+    localStorage.setItem('cp_student_district', studentDistrict.trim());
+
+    if (onRegisterExaminee) {
+      onRegisterExaminee({
+        id: Date.now(),
+        examId: selectedExam.id,
+        examTitle: selectedExam.title,
+        studentName: studentName.trim(),
+        mobile: studentMobile.trim(),
+        email: studentEmail.trim(),
+        district: studentDistrict.trim(),
+        date: new Date().toLocaleString('bn-BD'),
+      });
+    }
+
     let qList = [...selectedExam.questions];
     if (shuffleQuestions) {
       qList.sort(() => Math.random() - 0.5);
@@ -253,21 +289,72 @@ export function ExamEngine({ exams, initialExamId, onSaveResult }) {
           {/* Configuration Card */}
           <div className="lg:col-span-5">
             <div className="sticky top-24 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h3 className="text-lg font-bold text-slate-900 font-bn">পরীক্ষার সেটিংস কনফিগার করুন</h3>
+              <h3 className="text-lg font-bold text-slate-900 font-bn">
+                পরীক্ষার্থী নিবন্ধন ফর্ম ও সেটিংস
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500 font-bn">
+                পরীক্ষা শুরু করার আগে নিচের তথ্যগুলো পূরণ করা বাধ্যতামূলক।
+              </p>
 
-              <div className="mt-5 space-y-4">
+              <div className="mt-4 space-y-3.5">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 font-bn">
-                    পরীক্ষার্থীর নাম
+                    পরীক্ষার্থীর পূর্ণ নাম *
                   </label>
                   <input
                     type="text"
                     value={studentName}
                     onChange={(e) => setStudentName(e.target.value)}
-                    placeholder="আপনার নাম লিখুন"
-                    className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-medium focus:border-emerald-600 focus:outline-none font-bn"
+                    placeholder="আপনার পূর্ণ নাম লিখুন"
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:border-emerald-600 focus:outline-none font-bn"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 font-bn">
+                    মোবাইল নম্বর *
+                  </label>
+                  <input
+                    type="tel"
+                    value={studentMobile}
+                    onChange={(e) => setStudentMobile(e.target.value)}
+                    placeholder="017XXXXXXXX"
+                    className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:border-emerald-600 focus:outline-none font-en"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 font-bn">
+                      ইমেইল (ঐচ্ছিক)
+                    </label>
+                    <input
+                      type="email"
+                      value={studentEmail}
+                      onChange={(e) => setStudentEmail(e.target.value)}
+                      placeholder="name@email.com"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-emerald-600 focus:outline-none font-en"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 font-bn">
+                      জেলা / প্রতিষ্ঠান
+                    </label>
+                    <input
+                      type="text"
+                      value={studentDistrict}
+                      onChange={(e) => setStudentDistrict(e.target.value)}
+                      placeholder="যেমন: ঢাকা"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-emerald-600 focus:outline-none font-bn"
+                    />
+                  </div>
+                </div>
+
+                {formError && (
+                  <div className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 font-bn">
+                    {formError}
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 font-bn">

@@ -52,15 +52,28 @@ export default function App() {
     }
   });
 
+  const [registrations, setRegistrations] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('cp_registrations') || '[]');
+    } catch {
+      return [];
+    }
+  });
+
   // Load live data from Supabase if configured
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
     async function loadCloudData() {
-      const [examsRes, resultsRes, formsRes] = await Promise.all([
+      const [examsRes, resultsRes, formsRes, regRes] = await Promise.all([
         supabase.from('exams').select('*').order('created_at', { ascending: false }),
         supabase.from('exam_results').select('*').order('created_at', { ascending: false }).limit(50),
         supabase.from('google_forms').select('*').order('created_at', { ascending: false }),
+        supabase
+          .from('examinee_registrations')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(100),
       ]);
 
       if (!examsRes.error && examsRes.data) {
@@ -111,6 +124,21 @@ export default function App() {
           }))
         );
       }
+
+      if (!regRes.error && regRes.data) {
+        setRegistrations(
+          regRes.data.map((r) => ({
+            id: r.id,
+            examId: r.exam_id,
+            examTitle: r.exam_title,
+            studentName: r.student_name,
+            mobile: r.mobile,
+            email: r.email,
+            district: r.district,
+            date: new Date(r.created_at).toLocaleString('bn-BD'),
+          }))
+        );
+      }
     }
 
     loadCloudData();
@@ -139,6 +167,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('cp_google_forms', JSON.stringify(googleForms));
   }, [googleForms]);
+
+  useEffect(() => {
+    localStorage.setItem('cp_registrations', JSON.stringify(registrations));
+  }, [registrations]);
 
   const allExams = [...DEFAULT_EXAMS, ...customExams];
 
@@ -233,6 +265,27 @@ export default function App() {
     }
   };
 
+  const handleRegisterExaminee = async (reg) => {
+    setRegistrations((prev) => [reg, ...prev]);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('examinee_registrations').insert({
+        exam_id: reg.examId,
+        exam_title: reg.examTitle,
+        student_name: reg.studentName,
+        mobile: reg.mobile,
+        email: reg.email || '',
+        district: reg.district || '',
+      });
+    }
+  };
+
+  const handleClearRegistrations = async () => {
+    setRegistrations([]);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('examinee_registrations').delete().neq('id', 0);
+    }
+  };
+
   const handleTeacherLogin = () => {
     setRole('teacher');
     setLoginModalOpen(false);
@@ -267,6 +320,7 @@ export default function App() {
             exams={allExams}
             initialExamId={selectedExamId}
             onSaveResult={handleSaveResult}
+            onRegisterExaminee={handleRegisterExaminee}
           />
         )}
         {activeTab === 'courses' && (
@@ -288,6 +342,8 @@ export default function App() {
             onDeleteGoogleForm={handleDeleteGoogleForm}
             teacherPin={teacherPin}
             onUpdateTeacherPin={setTeacherPin}
+            registrations={registrations}
+            onClearRegistrations={handleClearRegistrations}
           />
         )}
         {activeTab === 'dashboard' && (
