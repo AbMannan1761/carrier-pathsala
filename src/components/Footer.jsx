@@ -38,12 +38,12 @@ export function Footer({ onNavigate }) {
             </li>
             <li>
               <a
-                href="./guide.html"
+                href="./student-guide.html"
                 target="_blank"
                 rel="noreferrer"
                 className="text-emerald-400 hover:text-amber-300 font-bold"
               >
-                ব্যবহার নির্দেশনা ও রিপোর্ট ↗
+                পরীক্ষার্থীদের নির্দেশনা ↗
               </a>
             </li>
           </ul>

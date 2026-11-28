@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>পরীক্ষার্থীদের নির্দেশনা — Career Pathshala (ক্যারিয়ার পাঠশালা)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --emerald-950: #022c22;
+      --emerald-800: #065f46;
+      --emerald-600: #059669;
+      --emerald-50: #ecfdf5;
+      --amber-400: #fbbf24;
+      --rose-600: #e11d48;
+      --rose-50: #fff1f2;
+      --slate-900: #0f172a;
+      --slate-700: #334155;
+      --slate-500: #64748b;
+      --slate-200: #e2e8f0;
+      --slate-50: #f8fafc;
+      --white: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Hind Siliguri', 'Plus Jakarta Sans', system-ui, sans-serif;
+      background: var(--slate-50);
+      color: var(--slate-900);
+      line-height: 1.7;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--slate-200);
+    }
+    .nav {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--slate-900);
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+    .brand span { color: var(--emerald-600); }
+    .btn-back {
+      text-decoration: none;
+      background: var(--emerald-600);
+      color: var(--white);
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .btn-back:hover { background: var(--emerald-800); }
+    .hero {
+      background: linear-gradient(135deg, var(--emerald-950), var(--emerald-800));
+      color: var(--white);
+      padding: 44px 20px;
+      text-align: center;
+    }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); font-weight: 800; margin-bottom: 8px; }
+    .hero p { color: #d1fae5; max-width: 650px; margin: 0 auto; font-size: 1rem; }
+    main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 36px 20px 60px;
+      display: grid;
+      gap: 20px;
+    }
+    .card {
+      background: var(--white);
+      border: 1px solid var(--slate-200);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    }
+    .card h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--emerald-800);
+      margin-bottom: 12px;
+    }
+    .card ol, .card ul { padding-left: 22px; }
+    .card li { margin-bottom: 8px; color: var(--slate-700); font-size: 0.98rem; }
+    .alert-neg {
+      background: var(--rose-50);
+      border: 1px solid #fecdd3;
+      border-radius: 14px;
+      padding: 16px 20px;
+      color: #881337;
+      font-size: 0.95rem;
+    }
+    .alert-tip {
+      background: var(--emerald-50);
+      border: 1px solid #a7f3d0;
+      border-radius: 14px;
+      padding: 16px 20px;
+      color: var(--emerald-950);
+      font-size: 0.95rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+    }
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: var(--slate-500);
+      font-size: 0.85rem;
+      border-top: 1px solid var(--slate-200);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <a href="./" class="brand">
+        <svg width="34" height="34" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="64" height="64" rx="16" fill="#059669" />
+          <path d="M14 44V22C14 20.3431 15.3431 19 17 19H27C29.7614 19 32 21.2386 32 24V46C32 44.3431 30.6569 43 29 43H17C15.3431 43 14 43.4477 14 44Z" fill="#FFFFFF" />
+          <path d="M50 44V22C50 20.3431 48.6569 19 47 19H37C34.2386 19 32 21.2386 32 24V46C32 44.3431 33.3431 43 35 43H47C48.6569 43 50 43.4477 50 44Z" fill="#D1FAE5" />
+          <path d="M32 10L39 17H34.5V27H29.5V17H25L32 10Z" fill="#FBBF24" />
+          <circle cx="32" cy="49" r="2.5" fill="#FBBF24" />
+        </svg>
+        <div>Career <span>Pathshala</span></div>
+      </a>
+      <a href="./" class="btn-back">← পরীক্ষায় ফিরে যান</a>
+    </div>
+  </header>
+
+  <div class="hero">
+    <h1>পরীক্ষার্থীদের জন্য সাধারণ নির্দেশনাবলি</h1>
+    <p>অনলাইন মডেল টেস্ট শুরু করার আগে নিচের নিয়মাবলি মনোযোগ দিয়ে পড়ে নিন।</p>
+  </div>
+
+  <main>
+    <div class="card">
+      <h2>১. কীভাবে পরীক্ষায় অংশগ্রহণ করবেন?</h2>
+      <ol>
+        <li>ওয়েবসাইটের <strong>"মডেল টেস্ট (MCQ)"</strong> ট্যাবে যান অথবা হোম পেজ থেকে <strong>"এখনই পরীক্ষা দিন"</strong> বাটনে ক্লিক করুন।</li>
+        <li>তালিকা থেকে আপনার নির্ধারিত মডেল টেস্টটি (যেমন: <em>এলজিইডি মডেল CP</em>) নির্বাচন করুন।</li>
+        <li>ডান পাশের সেটিংস বক্সে আপনার <strong>সঠিক নাম</strong> লিখুন।</li>
+        <li><strong>পরীক্ষার ধরন:</strong> বাস্তব পরীক্ষার অভিজ্ঞতার জন্য <strong>"লাইভ এক্সাম মোড"</strong> এবং অনুশীলনের জন্য <strong>"প্র্যাকটিস মোড"</strong> বেছে নিন।</li>
+        <li><strong>"পরীক্ষা শুরু করুন"</strong> বাটনে ক্লিক করলেই টাইমার চালু হয়ে যাবে।</li>
+      </ol>
+    </div>
+
+    <div class="alert-neg">
+      <strong>⚠️ নেগেটিভ মার্কিং নিয়মাবলি:</strong>
+      <ul style="margin-top: 8px; padding-left: 20px;">
+        <li>প্রতিটি সঠিক উত্তরের জন্য <strong>+১.০০ (এক)</strong> নম্বর পাবেন।</li>
+        <li>প্রতিটি ভুল উত্তরের জন্য নির্বাচিত নেগেটিভ মার্কিং অনুযায়ী <strong>-০.২৫</strong> (অথবা <strong>-০.৫০</strong>) নম্বর কাটা যাবে।</li>
+        <li>যে প্রশ্নের উত্তর দেবেন না (উত্তর মুছে রাখবেন), তার জন্য কোনো নম্বর কাটা যাবে না।</li>
+      </ul>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>২. OMR ও রিভিউ ব্যবহার</h2>
+        <ul>
+          <li><strong>সবুজ বক্স:</strong> যে প্রশ্নগুলোর উত্তর দিয়েছেন।</li>
+          <li><strong>হলুদ বক্স (রিভিউ):</strong> যে প্রশ্নগুলো পরে আবার যাচাই করতে চান, সেগুলোতে <em>"রিভিউয়ের জন্য রাখুন"</em> ক্লিক করুন।</li>
+          <li><strong>উত্তর পরিবর্তন / মুছুন:</strong> সাবমিট করার আগে যেকোনো সময় উত্তর বদলাতে বা <em>"উত্তর মুছুন"</em> বাটনে ক্লিক করে ফাঁকা রাখতে পারবেন।</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>৩. সময় ও ফলাফল</h2>
+        <ul>
+          <li>নির্ধারিত সময় (যেমন ৪৫ মিনিট) শেষ হয়ে গেলে পরীক্ষা <strong>স্বয়ংক্রিয়ভাবে সাবমিট</strong> হয়ে যাবে।</li>
+          <li>সময়ের আগে শেষ হলে নিজেই <strong>"সাবমিট করুন"</strong> বাটনে ক্লিক করতে পারবেন।</li>
+          <li>সাবমিটের সাথে সাথেই নেট স্কোর, ভুল-সঠিকের হিসাব এবং ব্যাখ্যাসহ সঠিক সমাধান দেখতে পাবেন।</li>
+          <li>আপনার পূর্বের সব পরীক্ষার স্কোর <strong>"ড্যাশবোর্ড"</strong> ট্যাবে সংরক্ষিত থাকবে।</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="alert-tip">
+      <strong>💡 পরামর্শ:</strong> নিশ্চিত না হয়ে আন্দাজে উত্তর দেবেন না। পরীক্ষার আগে <strong>"স্টাডি নোটস"</strong> ট্যাব থেকে শর্টকাট নোটগুলো দেখে নিলে ভালো নম্বর পাওয়া সহজ হবে। সবার জন্য শুভকামনা!
+    </div>
+  </main>
+
+  <footer>
+    © 2026 Career Pathshala (ক্যারিয়ার পাঠশালা) • পরীক্ষার্থী নির্দেশিকা
+  </footer>
+</body>
+</html>

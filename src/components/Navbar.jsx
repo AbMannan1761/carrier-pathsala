@@ -98,7 +98,7 @@ export function Navbar({
         {/* Role Switcher / Teacher Login */}
         <div className="hidden items-center gap-2 md:flex">
           <a
-            href="./guide.html"
+            href="./student-guide.html"
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 font-bn whitespace-nowrap"

@@ -84,13 +84,13 @@ export function HomeView({ onStartExam, onNavigate }) {
           <div className="lg:col-span-5 space-y-3">
             <div className="flex justify-end">
               <a
-                href="./guide.html"
+                href="./student-guide.html"
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-400/15 px-4 py-2 text-xs font-bold text-amber-200 backdrop-blur-sm transition hover:bg-amber-400 hover:text-slate-950 font-bn"
               >
                 <BookOpenCheck className="h-4 w-4" />
-                <span>ব্যবহার নির্দেশনা ও প্রজেক্ট রিপোর্ট পোর্টাল ↗</span>
+                <span>পরীক্ষার্থীদের নির্দেশনা ↗</span>
               </a>
             </div>
             <div className="rounded-3xl border border-white/20 bg-white/95 p-6 text-slate-900 shadow-2xl backdrop-blur-md">
