@@ -56,7 +56,7 @@ export function Navbar({
         </button>
 
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-0.5 md:flex">
+        <nav className="hidden items-center gap-0.5 lg:flex">
           {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -96,7 +96,7 @@ export function Navbar({
         </nav>
 
         {/* Role Switcher / Teacher Login */}
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-2 lg:flex">
           <a
             href="./student-guide.html"
             target="_blank"
@@ -140,7 +140,7 @@ export function Navbar({
         {/* Mobile menu button */}
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="cursor-pointer rounded-lg p-2 text-slate-600 hover:bg-slate-100 md:hidden"
+          className="shrink-0 cursor-pointer rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 lg:hidden"
           aria-label="Toggle Menu"
         >
           {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -149,7 +149,7 @@ export function Navbar({
 
       {/* Mobile Nav */}
       {mobileOpen && (
-        <div className="border-t border-slate-100 bg-white px-4 py-3 md:hidden space-y-3">
+        <div className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden space-y-3">
           <div className="grid grid-cols-2 gap-2">
             {visibleNavItems.map((item) => {
               const Icon = item.icon;
@@ -170,7 +170,16 @@ export function Navbar({
               );
             })}
           </div>
-          <div className="border-t border-slate-100 pt-2">
+          <div className="border-t border-slate-100 pt-2 space-y-2">
+            <a
+              href="./student-guide.html"
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setMobileOpen(false)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 py-2.5 text-xs font-bold text-emerald-800 font-bn"
+            >
+              পরীক্ষার্থীদের নির্দেশনা ↗
+            </a>
             {role === 'teacher' ? (
               <button
                 onClick={() => {

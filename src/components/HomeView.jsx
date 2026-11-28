@@ -46,36 +46,36 @@ export function HomeView({ onStartExam, onNavigate }) {
               এখন এক প্ল্যাটফর্মে।
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 pt-2">
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
               <button
                 onClick={() => onStartExam('lged-model-cp-full')}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-amber-400 px-6 py-3.5 text-base font-bold text-slate-950 shadow-lg shadow-amber-500/25 transition hover:bg-amber-300 font-bn"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-5 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/25 transition hover:bg-amber-300 sm:w-auto sm:text-base font-bn"
               >
                 <span>এলজিইডি মডেল টেস্ট শুরু করুন (৬০ প্রশ্ন)</span>
-                <ArrowRight className="h-5 w-5" />
+                <ArrowRight className="h-5 w-5 shrink-0" />
               </button>
 
               <button
                 onClick={() => onNavigate('courses')}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-6 py-3.5 text-base font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 font-bn"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3.5 text-sm font-semibold text-white backdrop-blur-sm transition hover:bg-white/20 sm:w-auto sm:text-base font-bn"
               >
-                <GraduationCap className="h-5 w-5 text-amber-300" />
+                <GraduationCap className="h-5 w-5 text-amber-300 shrink-0" />
                 <span>সকল কোর্স দেখুন</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 border-t border-white/15 pt-6 sm:max-w-lg">
+            <div className="grid grid-cols-3 gap-3 border-t border-white/15 pt-6 sm:max-w-lg sm:gap-4">
               <div>
-                <div className="text-2xl font-extrabold text-amber-300 font-en">12,500+</div>
-                <div className="text-xs text-emerald-100/80 font-bn">সক্রিয় শিক্ষার্থী</div>
+                <div className="text-lg font-extrabold text-amber-300 sm:text-2xl font-en">12,500+</div>
+                <div className="text-[11px] text-emerald-100/80 sm:text-xs font-bn">সক্রিয় শিক্ষার্থী</div>
               </div>
               <div>
-                <div className="text-2xl font-extrabold text-amber-300 font-en">60+ MCQs</div>
-                <div className="text-xs text-emerald-100/80 font-bn">LGED লাইভ প্রশ্ন সেট</div>
+                <div className="text-lg font-extrabold text-amber-300 sm:text-2xl font-en">60+ MCQs</div>
+                <div className="text-[11px] text-emerald-100/80 sm:text-xs font-bn">LGED লাইভ প্রশ্ন সেট</div>
               </div>
               <div>
-                <div className="text-2xl font-extrabold text-amber-300 font-en">-0.25 / -0.50</div>
-                <div className="text-xs text-emerald-100/80 font-bn">সঠিক নেগেটিভ মার্কিং</div>
+                <div className="text-lg font-extrabold text-amber-300 sm:text-2xl font-en">-0.25 / -0.50</div>
+                <div className="text-[11px] text-emerald-100/80 sm:text-xs font-bn">সঠিক নেগেটিভ মার্কিং</div>
               </div>
             </div>
           </div>

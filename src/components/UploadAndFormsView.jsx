@@ -512,7 +512,7 @@ export function UploadAndFormsView({
           </div>
         ) : (
           <div className="mt-5 overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[640px] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs text-slate-500 font-bn">
                   <th className="py-3 pr-4">পরীক্ষার্থীর নাম</th>

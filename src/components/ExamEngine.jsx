@@ -323,7 +323,7 @@ export function ExamEngine({ exams, initialExamId, onSaveResult, onRegisterExami
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 font-bn">
                       ইমেইল (ঐচ্ছিক)
@@ -621,7 +621,7 @@ export function ExamEngine({ exams, initialExamId, onSaveResult, onRegisterExami
                 </span>
               </div>
 
-              <div className="mt-4 grid grid-cols-6 gap-2 sm:grid-cols-8 lg:grid-cols-6">
+              <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-6">
                 {activeQuestions.map((_, idx) => {
                   const isCurrent = idx === currentIdx;
                   const isAnswered = answers[idx] !== undefined;
