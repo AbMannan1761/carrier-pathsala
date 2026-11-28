@@ -25,7 +25,11 @@ export function UploadAndFormsView({
   googleForms,
   onAddGoogleForm,
   onDeleteGoogleForm,
+  teacherPin,
+  onUpdateTeacherPin,
 }) {
+  const [newPin, setNewPin] = useState(teacherPin || '2026');
+  const [pinSaved, setPinSaved] = useState(false);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('LGED / Job Prep');
   const [duration, setDuration] = useState(30);
@@ -133,17 +137,46 @@ export function UploadAndFormsView({
     <div className="mx-auto max-w-7xl space-y-12 px-4 py-10 sm:px-6 lg:px-8">
       {/* Section 1: Bulk MCQ Question Uploader */}
       <section>
-        <div className="mb-6">
-          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 font-bn">
-            অ্যাডমিন ও টিচার স্টুডিও
-          </span>
-          <h1 className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl font-bn">
-            নতুন প্রশ্নপত্র আপলোড ও গুগল ফর্ম ইন্টিগ্রেশন
-          </h1>
-          <p className="mt-1 text-sm text-slate-600 font-bn">
-            আপনার Word/Text ফাইলের প্রশ্নগুলো নিচে পেস্ট করলেই স্বয়ংক্রিয়ভাবে নেগেটিভ মার্কিংসহ
-            অনলাইন MCQ পরীক্ষা তৈরি হয়ে যাবে।
-          </p>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 font-bn">
+              অ্যাডমিন ও টিচার স্টুডিও
+            </span>
+            <h1 className="mt-2 text-2xl font-extrabold text-slate-900 sm:text-3xl font-bn">
+              নতুন প্রশ্নপত্র আপলোড ও গুগল ফর্ম ইন্টিগ্রেশন
+            </h1>
+            <p className="mt-1 text-sm text-slate-600 font-bn">
+              আপনার Word/Text ফাইলের প্রশ্নগুলো নিচে পেস্ট করলেই স্বয়ংক্রিয়ভাবে নেগেটিভ মার্কিংসহ
+              অনলাইন MCQ পরীক্ষা তৈরি হয়ে যাবে।
+            </p>
+          </div>
+
+          {onUpdateTeacherPin && (
+            <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-sm">
+              <span className="text-xs font-bold text-slate-600 font-bn pl-1">শিক্ষক পিন:</span>
+              <input
+                type="text"
+                value={newPin}
+                onChange={(e) => {
+                  setNewPin(e.target.value);
+                  setPinSaved(false);
+                }}
+                className="w-24 rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-bold text-slate-900 focus:border-emerald-600 focus:outline-none font-en"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (newPin.trim()) {
+                    onUpdateTeacherPin(newPin.trim());
+                    setPinSaved(true);
+                  }
+                }}
+                className="cursor-pointer rounded-lg bg-slate-900 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-600 font-bn"
+              >
+                {pinSaved ? 'সেভ হয়েছে ✓' : 'পিন বদলান'}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="grid gap-8 lg:grid-cols-12">

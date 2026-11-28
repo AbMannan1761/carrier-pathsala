@@ -6,22 +6,37 @@ import {
   GraduationCap,
   Home,
   LayoutDashboard,
+  LogOut,
   Menu,
+  ShieldCheck,
+  UserCheck,
   X,
 } from 'lucide-react';
 import { Logo } from './Logo';
 
-const NAV_ITEMS = [
-  { id: 'home', label: 'হোম', en: 'Home', icon: Home },
-  { id: 'exam', label: 'মডেল টেস্ট (MCQ)', en: 'Exams', icon: ClipboardCheck },
-  { id: 'courses', label: 'কোর্সসমূহ', en: 'Courses', icon: GraduationCap },
-  { id: 'resources', label: 'স্টাডি নোটস', en: 'Notes', icon: BookOpen },
-  { id: 'upload', label: 'প্রশ্ন আপলোড ও ফর্ম', en: 'Upload & Forms', icon: FileSpreadsheet },
-  { id: 'dashboard', label: 'ড্যাশবোর্ড', en: 'Dashboard', icon: LayoutDashboard },
+const BASE_NAV_ITEMS = [
+  { id: 'home', label: 'হোম', icon: Home },
+  { id: 'exam', label: 'মডেল টেস্ট (MCQ)', icon: ClipboardCheck },
+  { id: 'courses', label: 'কোর্সসমূহ', icon: GraduationCap },
+  { id: 'resources', label: 'স্টাডি নোটস', icon: BookOpen },
+  { id: 'dashboard', label: 'ড্যাশবোর্ড', icon: LayoutDashboard },
+  { id: 'upload', label: 'প্রশ্ন আপলোড ও ফর্ম', icon: FileSpreadsheet, teacherOnly: true },
 ];
 
-export function Navbar({ activeTab, setActiveTab, enrolledCount, examCount }) {
+export function Navbar({
+  activeTab,
+  setActiveTab,
+  enrolledCount,
+  examCount,
+  role,
+  onOpenTeacherLogin,
+  onLogoutTeacher,
+}) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const visibleNavItems = BASE_NAV_ITEMS.filter(
+    (item) => !item.teacherOnly || role === 'teacher'
+  );
 
   const handleNav = (id) => {
     setActiveTab(id);
@@ -42,7 +57,7 @@ export function Navbar({ activeTab, setActiveTab, enrolledCount, examCount }) {
 
         {/* Desktop Nav */}
         <nav className="hidden items-center gap-1 lg:flex">
-          {NAV_ITEMS.map((item) => {
+          {visibleNavItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
             return (
@@ -80,13 +95,38 @@ export function Navbar({ activeTab, setActiveTab, enrolledCount, examCount }) {
           })}
         </nav>
 
+        {/* Role Switcher / Teacher Login */}
         <div className="hidden items-center gap-2 lg:flex">
-          <button
-            onClick={() => handleNav('exam')}
-            className="cursor-pointer rounded-xl bg-amber-400 px-4 py-2 text-sm font-bold text-slate-900 shadow-sm transition hover:bg-amber-300 font-bn"
-          >
-            লাইভ LGED পরীক্ষা দিন
-          </button>
+          {role === 'teacher' ? (
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800 font-bn">
+                <UserCheck className="h-3.5 w-3.5" /> পরীক্ষক মোড
+              </span>
+              <button
+                onClick={onLogoutTeacher}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-rose-50 hover:text-rose-700 font-bn"
+                title="শিক্ষার্থী মোডে ফিরুন"
+              >
+                <LogOut className="h-3.5 w-3.5" /> লগআউট
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={onOpenTeacherLogin}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 font-bn"
+              >
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                <span>শিক্ষক / পরীক্ষক লগইন</span>
+              </button>
+              <button
+                onClick={() => handleNav('exam')}
+                className="cursor-pointer rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-amber-300 font-bn"
+              >
+                লাইভ পরীক্ষা দিন
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Mobile menu button */}
@@ -101,9 +141,9 @@ export function Navbar({ activeTab, setActiveTab, enrolledCount, examCount }) {
 
       {/* Mobile Nav */}
       {mobileOpen && (
-        <div className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden">
+        <div className="border-t border-slate-100 bg-white px-4 py-3 lg:hidden space-y-3">
           <div className="grid grid-cols-2 gap-2">
-            {NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
               const active = activeTab === item.id;
               return (
@@ -121,6 +161,29 @@ export function Navbar({ activeTab, setActiveTab, enrolledCount, examCount }) {
                 </button>
               );
             })}
+          </div>
+          <div className="border-t border-slate-100 pt-2">
+            {role === 'teacher' ? (
+              <button
+                onClick={() => {
+                  onLogoutTeacher();
+                  setMobileOpen(false);
+                }}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-rose-50 py-2.5 text-xs font-bold text-rose-700 font-bn"
+              >
+                <LogOut className="h-4 w-4" /> পরীক্ষক লগআউট (শিক্ষার্থী মোড)
+              </button>
+            ) : (
+              <button
+                onClick={() => {
+                  onOpenTeacherLogin();
+                  setMobileOpen(false);
+                }}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700 font-bn"
+              >
+                <ShieldCheck className="h-4 w-4 text-emerald-600" /> শিক্ষক / পরীক্ষক লগইন
+              </button>
+            )}
           </div>
         </div>
       )}
