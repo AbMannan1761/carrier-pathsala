@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="cpGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#059669" />
+      <stop offset="100%" stop-color="#0F766E" />
+    </linearGradient>
+    <linearGradient id="cpGold" x1="16" y1="12" x2="48" y2="36" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FBBF24" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#cpGrad)" />
+  <!-- Open Book -->
+  <path d="M14 44V22C14 20.3431 15.3431 19 17 19H27C29.7614 19 32 21.2386 32 24V46C32 44.3431 30.6569 43 29 43H17C15.3431 43 14 43.4477 14 44Z" fill="#FFFFFF" fill-opacity="0.95"/>
+  <path d="M50 44V22C50 20.3431 48.6569 19 47 19H37C34.2386 19 32 21.2386 32 24V46C32 44.3431 33.3431 43 35 43H47C48.6569 43 50 43.4477 50 44Z" fill="#ECFDF5"/>
+  <!-- Rising Career Arrow / Spark -->
+  <path d="M32 10L39 17H34.5V27H29.5V17H25L32 10Z" fill="url(#cpGold)"/>
+  <circle cx="32" cy="49" r="2.5" fill="url(#cpGold)"/>
+</svg>
