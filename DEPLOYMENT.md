@@ -1,32 +1,29 @@
-# Career Pathshala (ক্যারিয়ার পাঠশালা) — Deployment & Upload Guide
+# Career Pathshala (ক্যারিয়ার পাঠশালা) — Deployment & Supabase Setup Guide
 
-এই প্রজেক্টটি সম্পূর্ণ স্ট্যাটিক বিল্ড (`dist/` ফোল্ডার) হিসেবে তৈরি করা হয়েছে, তাই কোনো ব্যাকএন্ড সার্ভার ছাড়াই যেকোনো হোস্টিংয়ে ১ মিনিটে আপলোড করা যাবে।
+এই প্রজেক্টটি ফ্রন্টএন্ডে **React + Vite + Tailwind** এবং ব্যাকএন্ড ডেটাবেস হিসেবে **Supabase (Serverless PostgreSQL)**-এর সাথে ইন্টিগ্রেটেড।
 
-## ১. প্রোডাকশন বিল্ড তৈরি করা (যদি কোড পরিবর্তন করেন)
-```bash
-cd career-pathshala
-npm install
-npm run build
+---
+
+## ১. Supabase লাইভ ডেটাবেস সেটআপ (ফ্রি, কোনো সার্ভার লাগবে না)
+
+1. [supabase.com](https://supabase.com)-এ গিয়ে ফ্রি অ্যাকাউন্ট খুলে **New Project** তৈরি করুন।
+2. বাম মেনু থেকে **SQL Editor → New Query**-তে যান এবং এই রিপোজিটরির `supabase-schema.sql` ফাইলের পুরো SQL কোডটি পেস্ট করে **Run** করুন। এতে `exams`, `exam_results` ও `google_forms` টেবিল তৈরি হয়ে যাবে।
+3. **Project Settings → API** থেকে নিচের ২টি মান কপি করুন:
+   - `Project URL` (`VITE_SUPABASE_URL`)
+   - `anon public` key (`VITE_SUPABASE_ANON_KEY`)
+
+### লোকাল কম্পিউটারে চালাতে:
+`career-pathshala/.env.local` ফাইল তৈরি করে তাতে লিখুন:
+```env
+VITE_SUPABASE_URL=https://your-project-id.supabase.co
+VITE_SUPABASE_ANON_KEY=your-anon-key
 ```
-বিল্ড সফল হলে `career-pathshala/dist` ফোল্ডারটি তৈরি হবে (এটিই আপনার আপলোড-রেডি ওয়েবসাইট)।
 
-## ২. হোস্টিংয়ে আপলোড করার ৩টি সহজ উপায়
+### GitHub Pages-এ লাইভ ডেটাবেস চালু করতে:
+1. GitHub রিপোজিটরিতে গিয়ে **Settings → Secrets and variables → Actions → New repository secret** এ যান।
+2. নিচের ২টি Secret যোগ করুন:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+3. এরপর **Actions → Deploy Career Pathshala to GitHub Pages → Run workflow** চালালেই আপনার লাইভ সাইটটি Supabase ডেটাবেসের সাথে কানেক্ট হয়ে যাবে!
 
-### ক) Netlify (সবচেয়ে সহজ — Drag & Drop)
-1. [app.netlify.com/drop](https://app.netlify.com/drop) লিংকে যান।
-2. `career-pathshala/dist` ফোল্ডারটি টেনে এনে ছেড়ে দিন।
-3. সাথে সাথে আপনার লাইভ ওয়েবসাইট লিংক তৈরি হয়ে যাবে!
-
-### খ) Vercel (ফ্রি ও ফাস্ট)
-1. `npm i -g vercel` ইনস্টল করুন অথবা GitHub-এ পুশ করে Vercel-এ ইম্পোর্ট করুন।
-2. টার্মিনালে `cd career-pathshala` গিয়ে `vercel --prod` রান করুন।
-
-### গ) cPanel / Shared Hosting
-1. আপনার ডোমেইনের cPanel → **File Manager** → `public_html` ফোল্ডারে যান।
-2. `career-pathshala/dist` ফোল্ডারের ভেতরের সব ফাইল (`index.html`, `logo.svg`, `assets/`) জিপ করে আপলোড ও Extract করুন।
-
-## ৩. নতুন প্রশ্নপত্র ও Google Form আপলোড করার নিয়ম
-ওয়েবসাইট লাইভ হওয়ার পর নেভিগেশন বারের **"প্রশ্ন আপলোড ও ফর্ম"** ট্যাবে গিয়ে:
-- Word/Text ফাইল থেকে MCQ প্রশ্ন কপি-পেস্ট করে বা `.txt`/`.json` আপলোড করে নেগেটিভ মার্কিংসহ নতুন টেস্ট পাবলিশ করতে পারবেন।
-- যেকোনো **Google Form** লিংক পেস্ট করে সরাসরি ওয়েবসাইটের ভেতরেই এম্বেড করতে পারবেন।
-- যেকোনো টেস্টের প্রশ্ন **CSV** হিসেবে ডাউনলোড করে Excel বা Google Forms-এ ব্যবহার করতে পারবেন।
+*(নোট: Supabase সেট না করা থাকলেও ওয়েবসাইটটি ব্রাউজারের `localStorage`-এ নির্বিঘ্নে কাজ করবে।)*

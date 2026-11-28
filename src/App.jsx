@@ -9,6 +9,7 @@ import { ResourcesView } from './components/ResourcesView';
 import { TeacherLoginModal } from './components/TeacherLoginModal';
 import { UploadAndFormsView } from './components/UploadAndFormsView';
 import { DEFAULT_EXAMS } from './data/platformData';
+import { isSupabaseConfigured, supabase } from './lib/supabaseClient';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
@@ -50,6 +51,70 @@ export default function App() {
       return [];
     }
   });
+
+  // Load live data from Supabase if configured
+  useEffect(() => {
+    if (!isSupabaseConfigured || !supabase) return;
+
+    async function loadCloudData() {
+      const [examsRes, resultsRes, formsRes] = await Promise.all([
+        supabase.from('exams').select('*').order('created_at', { ascending: false }),
+        supabase.from('exam_results').select('*').order('created_at', { ascending: false }).limit(50),
+        supabase.from('google_forms').select('*').order('created_at', { ascending: false }),
+      ]);
+
+      if (!examsRes.error && examsRes.data) {
+        setCustomExams(
+          examsRes.data.map((row) => ({
+            id: row.id,
+            title: row.title,
+            subtitle: row.subtitle,
+            category: row.category,
+            durationMinutes: row.duration_minutes,
+            positiveMark: Number(row.positive_mark),
+            negativeMark: Number(row.negative_mark),
+            questions: row.questions,
+            isCustom: true,
+          }))
+        );
+      }
+
+      if (!resultsRes.error && resultsRes.data) {
+        setExamHistory(
+          resultsRes.data.map((r) => ({
+            id: r.id,
+            examId: r.exam_id,
+            examTitle: r.exam_title,
+            studentName: r.student_name,
+            totalQuestions: r.total_questions,
+            correct: r.correct,
+            wrong: r.wrong,
+            skipped: r.skipped,
+            negativeMark: Number(r.negative_mark),
+            penalty: Number(r.penalty),
+            netScore: Number(r.net_score),
+            totalPossible: Number(r.total_possible),
+            accuracy: r.accuracy,
+            timeSpentSeconds: r.time_spent_seconds,
+            date: new Date(r.created_at).toLocaleString('bn-BD'),
+          }))
+        );
+      }
+
+      if (!formsRes.error && formsRes.data) {
+        setGoogleForms(
+          formsRes.data.map((f) => ({
+            id: f.id,
+            title: f.title,
+            url: f.url,
+            embedUrl: f.embed_url,
+          }))
+        );
+      }
+    }
+
+    loadCloudData();
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('cp_user_role', role);
@@ -98,8 +163,74 @@ export default function App() {
     );
   };
 
-  const handleSaveResult = (result) => {
+  const handleSaveResult = async (result) => {
     setExamHistory((prev) => [result, ...prev]);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('exam_results').insert({
+        exam_id: result.examId,
+        exam_title: result.examTitle,
+        student_name: result.studentName,
+        total_questions: result.totalQuestions,
+        correct: result.correct,
+        wrong: result.wrong,
+        skipped: result.skipped,
+        negative_mark: result.negativeMark,
+        penalty: result.penalty,
+        net_score: result.netScore,
+        total_possible: result.totalPossible,
+        accuracy: result.accuracy,
+        time_spent_seconds: result.timeSpentSeconds,
+      });
+    }
+  };
+
+  const handleAddCustomExam = async (ex) => {
+    setCustomExams((prev) => [ex, ...prev]);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('exams').insert({
+        id: ex.id,
+        title: ex.title,
+        subtitle: ex.subtitle,
+        category: ex.category,
+        duration_minutes: ex.durationMinutes,
+        positive_mark: ex.positiveMark,
+        negative_mark: ex.negativeMark,
+        questions: ex.questions,
+      });
+    }
+  };
+
+  const handleDeleteCustomExam = async (id) => {
+    setCustomExams((prev) => prev.filter((item) => item.id !== id));
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('exams').delete().eq('id', id);
+    }
+  };
+
+  const handleAddGoogleForm = async (gf) => {
+    setGoogleForms((prev) => [gf, ...prev]);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('google_forms').insert({
+        id: gf.id,
+        title: gf.title,
+        url: gf.url,
+        embed_url: gf.embedUrl,
+      });
+    }
+  };
+
+  const handleDeleteGoogleForm = async (id) => {
+    setGoogleForms((prev) => prev.filter((item) => item.id !== id));
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('google_forms').delete().eq('id', id);
+    }
+  };
+
+  const handleClearHistory = async () => {
+    setExamHistory([]);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('exam_results').delete().neq('id', 0);
+    }
   };
 
   const handleTeacherLogin = () => {
@@ -149,16 +280,12 @@ export default function App() {
         {activeTab === 'upload' && role === 'teacher' && (
           <UploadAndFormsView
             customExams={customExams}
-            onAddCustomExam={(ex) => setCustomExams((prev) => [ex, ...prev])}
-            onDeleteCustomExam={(id) =>
-              setCustomExams((prev) => prev.filter((item) => item.id !== id))
-            }
+            onAddCustomExam={handleAddCustomExam}
+            onDeleteCustomExam={handleDeleteCustomExam}
             onStartExam={handleStartExam}
             googleForms={googleForms}
-            onAddGoogleForm={(gf) => setGoogleForms((prev) => [gf, ...prev])}
-            onDeleteGoogleForm={(id) =>
-              setGoogleForms((prev) => prev.filter((item) => item.id !== id))
-            }
+            onAddGoogleForm={handleAddGoogleForm}
+            onDeleteGoogleForm={handleDeleteGoogleForm}
             teacherPin={teacherPin}
             onUpdateTeacherPin={setTeacherPin}
           />
@@ -167,7 +294,7 @@ export default function App() {
           <DashboardView
             enrolledIds={enrolledIds}
             examHistory={examHistory}
-            onClearHistory={() => setExamHistory([])}
+            onClearHistory={handleClearHistory}
             onStartExam={handleStartExam}
             onNavigate={handleNavigate}
           />
