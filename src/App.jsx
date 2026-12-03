@@ -1,16 +1,27 @@
-import React, { useEffect, useState } from 'react';
-import { CoursesView } from './components/CoursesView';
-import { DashboardView } from './components/DashboardView';
-import { ExamEngine } from './components/ExamEngine';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
 import { Navbar } from './components/Navbar';
-import { ResourcesView } from './components/ResourcesView';
 import { StudentAuthModal } from './components/StudentAuthModal';
 import { TeacherLoginModal } from './components/TeacherLoginModal';
-import { UploadAndFormsView } from './components/UploadAndFormsView';
 import { DEFAULT_EXAMS } from './data/platformData';
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient';
+
+const CoursesView = lazy(() =>
+  import('./components/CoursesView').then((m) => ({ default: m.CoursesView }))
+);
+const DashboardView = lazy(() =>
+  import('./components/DashboardView').then((m) => ({ default: m.DashboardView }))
+);
+const ExamEngine = lazy(() =>
+  import('./components/ExamEngine').then((m) => ({ default: m.ExamEngine }))
+);
+const ResourcesView = lazy(() =>
+  import('./components/ResourcesView').then((m) => ({ default: m.ResourcesView }))
+);
+const UploadAndFormsView = lazy(() =>
+  import('./components/UploadAndFormsView').then((m) => ({ default: m.UploadAndFormsView }))
+);
 
 const DEFAULT_ADMIN = {
   userId: import.meta.env.VITE_ADMIN_USER_ID || 'admin',
@@ -502,67 +513,75 @@ export default function App() {
       />
 
       <main className="flex-1">
-        {activeTab === 'home' && (
-          <HomeView
-            exams={allExams}
-            onStartExam={handleStartExam}
-            onNavigate={handleNavigate}
-          />
-        )}
-        {activeTab === 'exam' && (
-          <ExamEngine
-            exams={allExams}
-            initialExamId={selectedExamId}
-            onSaveResult={handleSaveResult}
-            studentAccount={studentAccount}
-            onLoginStudent={handleLoginStudent}
-            studentAccounts={studentAccounts}
-            isResultPublished={isResultPublished}
-            role={role}
-          />
-        )}
-        {activeTab === 'courses' && (
-          <CoursesView
-            enrolledIds={enrolledIds}
-            onToggleEnroll={handleToggleEnroll}
-            onStartExam={handleStartExam}
-          />
-        )}
-        {activeTab === 'resources' && <ResourcesView onStartExam={handleStartExam} />}
-        {activeTab === 'upload' && role === 'teacher' && (
-          <UploadAndFormsView
-            customExams={customExams}
-            onAddCustomExam={handleAddCustomExam}
-            onDeleteCustomExam={handleDeleteCustomExam}
-            onStartExam={handleStartExam}
-            googleForms={googleForms}
-            onAddGoogleForm={handleAddGoogleForm}
-            onDeleteGoogleForm={handleDeleteGoogleForm}
-            registrations={registrations}
-            onClearRegistrations={handleClearRegistrations}
-            examHistory={examHistory}
-            isResultPublished={isResultPublished}
-            onToggleResultPublished={handleToggleResultPublished}
-            teachers={teachers}
-            onAddTeacher={handleAddTeacher}
-            onDeleteTeacher={handleDeleteTeacher}
-            currentAdmin={currentAdmin}
-          />
-        )}
-        {activeTab === 'dashboard' && (
-          <DashboardView
-            enrolledIds={enrolledIds}
-            examHistory={examHistory}
-            onClearHistory={handleClearHistory}
-            onStartExam={handleStartExam}
-            onNavigate={handleNavigate}
-            studentAccount={studentAccount}
-            onOpenStudentLogin={() => setStudentModalOpen(true)}
-            onLogoutStudent={() => setStudentAccount(null)}
-            isResultPublished={isResultPublished}
-            role={role}
-          />
-        )}
+        <Suspense
+          fallback={
+            <div className="flex min-h-[40vh] items-center justify-center text-sm font-bold text-emerald-700 font-bn">
+              লোড হচ্ছে...
+            </div>
+          }
+        >
+          {activeTab === 'home' && (
+            <HomeView
+              exams={allExams}
+              onStartExam={handleStartExam}
+              onNavigate={handleNavigate}
+            />
+          )}
+          {activeTab === 'exam' && (
+            <ExamEngine
+              exams={allExams}
+              initialExamId={selectedExamId}
+              onSaveResult={handleSaveResult}
+              studentAccount={studentAccount}
+              onLoginStudent={handleLoginStudent}
+              studentAccounts={studentAccounts}
+              isResultPublished={isResultPublished}
+              role={role}
+            />
+          )}
+          {activeTab === 'courses' && (
+            <CoursesView
+              enrolledIds={enrolledIds}
+              onToggleEnroll={handleToggleEnroll}
+              onStartExam={handleStartExam}
+            />
+          )}
+          {activeTab === 'resources' && <ResourcesView onStartExam={handleStartExam} />}
+          {activeTab === 'upload' && role === 'teacher' && (
+            <UploadAndFormsView
+              customExams={customExams}
+              onAddCustomExam={handleAddCustomExam}
+              onDeleteCustomExam={handleDeleteCustomExam}
+              onStartExam={handleStartExam}
+              googleForms={googleForms}
+              onAddGoogleForm={handleAddGoogleForm}
+              onDeleteGoogleForm={handleDeleteGoogleForm}
+              registrations={registrations}
+              onClearRegistrations={handleClearRegistrations}
+              examHistory={examHistory}
+              isResultPublished={isResultPublished}
+              onToggleResultPublished={handleToggleResultPublished}
+              teachers={teachers}
+              onAddTeacher={handleAddTeacher}
+              onDeleteTeacher={handleDeleteTeacher}
+              currentAdmin={currentAdmin}
+            />
+          )}
+          {activeTab === 'dashboard' && (
+            <DashboardView
+              enrolledIds={enrolledIds}
+              examHistory={examHistory}
+              onClearHistory={handleClearHistory}
+              onStartExam={handleStartExam}
+              onNavigate={handleNavigate}
+              studentAccount={studentAccount}
+              onOpenStudentLogin={() => setStudentModalOpen(true)}
+              onLogoutStudent={() => setStudentAccount(null)}
+              isResultPublished={isResultPublished}
+              role={role}
+            />
+          )}
+        </Suspense>
       </main>
 
       <Footer onNavigate={handleNavigate} />
