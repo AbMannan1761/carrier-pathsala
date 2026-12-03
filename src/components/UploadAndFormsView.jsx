@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import {
+  Award,
   CheckCircle2,
   Download,
   ExternalLink,
   FileText,
   Link2,
   PlusCircle,
+  Printer,
   Trash2,
   Upload,
   Users,
@@ -31,9 +33,11 @@ export function UploadAndFormsView({
   onUpdateTeacherPin,
   registrations = [],
   onClearRegistrations,
+  examHistory = [],
 }) {
   const [newPin, setNewPin] = useState(teacherPin || '2026');
   const [pinSaved, setPinSaved] = useState(false);
+  const [resultExamFilter, setResultExamFilter] = useState('all');
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('LGED / Job Prep');
   const [duration, setDuration] = useState(30);
@@ -538,6 +542,152 @@ export function UploadAndFormsView({
             </table>
           </div>
         )}
+      </section>
+
+      {/* Section 4: Combined Result / Merit List */}
+      <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        {(() => {
+          const examTitles = Array.from(new Set(examHistory.map((r) => r.examTitle)));
+          const rankedResults = [...examHistory]
+            .filter((r) => resultExamFilter === 'all' || r.examTitle === resultExamFilter)
+            .sort((a, b) => {
+              if (b.netScore !== a.netScore) return b.netScore - a.netScore;
+              if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+              return (a.timeSpentSeconds || 0) - (b.timeSpentSeconds || 0);
+            });
+
+          return (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800 font-en">
+                    <Award className="h-3.5 w-3.5" /> Combined Merit List ({rankedResults.length})
+                  </span>
+                  <h2 className="mt-2 text-xl font-extrabold text-slate-900 font-bn">
+                    সম্মিলিত রেজাল্ট ও মেধাতালিকা (Merit List)
+                  </h2>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {examTitles.length > 0 && (
+                    <select
+                      value={resultExamFilter}
+                      onChange={(e) => setResultExamFilter(e.target.value)}
+                      className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 focus:border-emerald-600 focus:outline-none font-bn"
+                    >
+                      <option value="all">সকল পরীক্ষা</option>
+                      {examTitles.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+
+                  {rankedResults.length > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const headers = [
+                            'Rank',
+                            'Student Name',
+                            'Exam Title',
+                            'Correct',
+                            'Wrong',
+                            'Score',
+                            'Total Marks',
+                            'Accuracy (%)',
+                            'Date',
+                          ];
+                          const rows = rankedResults.map((r, i) => [
+                            i + 1,
+                            `"${(r.studentName || '').replace(/"/g, '""')}"`,
+                            `"${(r.examTitle || '').replace(/"/g, '""')}"`,
+                            r.correct,
+                            r.wrong,
+                            r.netScore,
+                            r.totalPossible,
+                            r.accuracy,
+                            `"${(r.date || '').replace(/"/g, '""')}"`,
+                          ]);
+                          const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
+                          const blob = new Blob(['\uFEFF' + csv], {
+                            type: 'text/csv;charset=utf-8;',
+                          });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = 'career-pathshala-merit-list.csv';
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 font-bn"
+                      >
+                        <Download className="h-4 w-4" />
+                        <span>মেধাতালিকা CSV</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => window.print()}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-700 font-bn"
+                      >
+                        <Printer className="h-4 w-4" />
+                        <span>প্রিন্ট / PDF</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {rankedResults.length === 0 ? (
+                <div className="mt-5 rounded-2xl bg-slate-50 p-6 text-center text-sm text-slate-500 font-bn">
+                  এখনো কোনো পরীক্ষার রেজাল্ট জমা হয়নি। পরীক্ষার্থীরা পরীক্ষা সাবমিট করলেই এখানে
+                  মেধাক্রম অনুযায়ী সম্মিলিত রেজাল্ট তৈরি হয়ে যাবে।
+                </div>
+              ) : (
+                <div className="mt-5 overflow-x-auto">
+                  <table className="w-full min-w-[680px] text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-xs text-slate-500 font-bn">
+                        <th className="py-3 pr-4">মেধাক্রম</th>
+                        <th className="py-3 pr-4">পরীক্ষার্থীর নাম</th>
+                        <th className="py-3 pr-4">পরীক্ষার নাম</th>
+                        <th className="py-3 pr-4">সঠিক / ভুল</th>
+                        <th className="py-3 pr-4">প্রাপ্ত নম্বর</th>
+                        <th className="py-3 pr-4">সঠিকতা</th>
+                        <th className="py-3">তারিখ</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 font-bn">
+                      {rankedResults.map((r, idx) => (
+                        <tr key={r.id || idx} className={idx < 3 ? 'bg-amber-50/40' : ''}>
+                          <td className="py-3 pr-4 font-extrabold text-emerald-700 font-en">
+                            #{idx + 1}
+                          </td>
+                          <td className="py-3 pr-4 font-bold text-slate-900">{r.studentName}</td>
+                          <td className="py-3 pr-4 text-xs text-slate-600">{r.examTitle}</td>
+                          <td className="py-3 pr-4 font-en">
+                            <span className="font-bold text-emerald-700">{r.correct}</span> /{' '}
+                            <span className="font-bold text-rose-600">{r.wrong}</span>
+                          </td>
+                          <td className="py-3 pr-4 font-extrabold text-emerald-700 font-en">
+                            {r.netScore} / {r.totalPossible}
+                          </td>
+                          <td className="py-3 pr-4 font-bold text-slate-700 font-en">
+                            {r.accuracy}%
+                          </td>
+                          <td className="py-3 text-xs text-slate-500">{r.date}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
+          );
+        })()}
       </section>
     </div>
   );

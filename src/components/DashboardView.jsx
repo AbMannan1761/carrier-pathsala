@@ -66,11 +66,11 @@ export function DashboardView({
         </div>
       </div>
 
-      {/* Exam History */}
+      {/* Exam History & Combined Merit List */}
       <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-slate-900 font-bn">
-            বিগত পরীক্ষার ইতিহাস (নেগেটিভ মার্কিংসহ)
+            সম্মিলিত রেজাল্ট ও মেধাতালিকা (Merit List)
           </h2>
           {examHistory.length > 0 && (
             <button

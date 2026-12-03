@@ -344,6 +344,7 @@ export default function App() {
             onUpdateTeacherPin={setTeacherPin}
             registrations={registrations}
             onClearRegistrations={handleClearRegistrations}
+            examHistory={examHistory}
           />
         )}
         {activeTab === 'dashboard' && (
