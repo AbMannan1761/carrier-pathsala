@@ -242,10 +242,10 @@ export function HomeView({ onStartExam, onNavigate }) {
                 ফ্রী অনলাইন পরীক্ষায় অংশগ্রহণ করতে WhatsApp গ্রুপে জয়েন করুন (01577777195)
               </span>
               <button
-                onClick={() => onNavigate('exam')}
+                onClick={() => onStartExam('caab-model-1')}
                 className="cursor-pointer rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700"
               >
-                পরীক্ষা কেন্দ্রে যান →
+                CAAB মডেল-০১ পরীক্ষা দিন →
               </button>
             </div>
           </div>

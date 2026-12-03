@@ -1,6 +1,19 @@
 import lgedQuestions from './lgedQuestions.json';
+import caabModel1Questions from './caabModel1.json';
 
 export const DEFAULT_EXAMS = [
+  {
+    id: 'caab-model-1',
+    title: 'CAAB MODEL-1 (বাংলা ব্যাকরণ ও সাহিত্য)',
+    subtitle: 'CAAB ফ্রী অনলাইন মডেল টেস্ট • ৫০টি প্রশ্ন (পূর্ণমান ৫০)',
+    category: 'CAAB',
+    durationMinutes: 40,
+    positiveMark: 1,
+    negativeMark: 0.25,
+    passPercentage: 50,
+    isFeatured: true,
+    questions: caabModel1Questions,
+  },
   {
     id: 'lged-model-cp-full',
     title: 'এলজিইডি মডেল CP (বাংলা সাহিত্য ও বাংলা ব্যাকরণ)',
