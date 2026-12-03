@@ -676,6 +676,17 @@ export function UploadAndFormsView({
               return (a.timeSpentSeconds || 0) - (b.timeSpentSeconds || 0);
             });
 
+          const uniqueScores = Array.from(new Set(rankedResults.map((r) => r.netScore))).sort(
+            (a, b) => b - a
+          );
+          const getRemarks = (score) => {
+            const rankIdx = uniqueScores.indexOf(score);
+            if (rankIdx === 0) return '1st';
+            if (rankIdx === 1) return '2nd';
+            if (rankIdx === 2) return '3rd';
+            return '';
+          };
+
           return (
             <>
               <div className="flex flex-wrap items-center justify-between gap-4">
@@ -710,16 +721,14 @@ export function UploadAndFormsView({
                         type="button"
                         onClick={() => {
                           const headers = [
-                            'Rank',
-                            'Student Name',
+                            'SL',
+                            'Name',
                             'Department',
                             'Exam Title',
                             'Correct',
                             'Wrong',
                             'Score',
-                            'Total Marks',
-                            'Accuracy (%)',
-                            'Date',
+                            'Remarks',
                           ];
                           const rows = rankedResults.map((r, i) => {
                             const matchedReg = registrations.find(
@@ -740,9 +749,7 @@ export function UploadAndFormsView({
                               r.correct,
                               r.wrong,
                               r.netScore,
-                              r.totalPossible,
-                              r.accuracy,
-                              `"${(r.date || '').replace(/"/g, '""')}"`,
+                              getRemarks(r.netScore),
                             ];
                           });
                           const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
@@ -782,20 +789,19 @@ export function UploadAndFormsView({
                 </div>
               ) : (
                 <div className="mt-5 overflow-x-auto">
-                  <table className="w-full min-w-[680px] text-left text-sm">
+                  <table className="w-full min-w-[680px] border-collapse border border-slate-300 text-sm">
                     <thead>
-                      <tr className="border-b border-slate-200 text-xs text-slate-500 font-bn">
-                        <th className="py-3 pr-4">মেধাক্রম</th>
-                        <th className="py-3 pr-4">পরীক্ষার্থীর নাম</th>
-                        <th className="py-3 pr-4">ডিপার্টমেন্ট</th>
-                        <th className="py-3 pr-4">পরীক্ষার নাম</th>
-                        <th className="py-3 pr-4">সঠিক / ভুল</th>
-                        <th className="py-3 pr-4">প্রাপ্ত নম্বর</th>
-                        <th className="py-3 pr-4">সঠিকতা</th>
-                        <th className="py-3">তারিখ</th>
+                      <tr className="bg-emerald-900 text-white text-xs font-en">
+                        <th className="border border-slate-300 px-3 py-2.5 text-center">SL</th>
+                        <th className="border border-slate-300 px-3 py-2.5 text-left">Name</th>
+                        <th className="border border-slate-300 px-3 py-2.5 text-left">Department</th>
+                        <th className="border border-slate-300 px-3 py-2.5 text-center">Correct</th>
+                        <th className="border border-slate-300 px-3 py-2.5 text-center">Wrong</th>
+                        <th className="border border-slate-300 px-3 py-2.5 text-center">Score</th>
+                        <th className="border border-slate-300 px-3 py-2.5 text-center">Remarks</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 font-bn">
+                    <tbody className="font-bn">
                       {rankedResults.map((r, idx) => {
                         const matchedReg = registrations.find(
                           (reg) =>
@@ -804,27 +810,39 @@ export function UploadAndFormsView({
                         );
                         const dept =
                           r.department || matchedReg?.department || matchedReg?.district || '—';
+                        const remark = getRemarks(r.netScore);
                         return (
-                          <tr key={r.id || idx} className={idx < 3 ? 'bg-amber-50/40' : ''}>
-                            <td className="py-3 pr-4 font-extrabold text-emerald-700 font-en">
-                              #{idx + 1}
+                          <tr
+                            key={r.id || idx}
+                            className={
+                              remark
+                                ? 'bg-amber-100/70 font-semibold'
+                                : idx % 2 === 1
+                                ? 'bg-slate-50'
+                                : 'bg-white'
+                            }
+                          >
+                            <td className="border border-slate-300 px-3 py-2 text-center font-bold text-slate-800 font-en">
+                              {idx + 1}
                             </td>
-                            <td className="py-3 pr-4 font-bold text-slate-900">{r.studentName}</td>
-                            <td className="py-3 pr-4 text-xs font-semibold text-indigo-700">
+                            <td className="border border-slate-300 px-3 py-2 font-bold text-slate-900">
+                              {r.studentName}
+                            </td>
+                            <td className="border border-slate-300 px-3 py-2 text-xs text-slate-700">
                               {dept}
                             </td>
-                            <td className="py-3 pr-4 text-xs text-slate-600">{r.examTitle}</td>
-                            <td className="py-3 pr-4 font-en">
-                              <span className="font-bold text-emerald-700">{r.correct}</span> /{' '}
-                              <span className="font-bold text-rose-600">{r.wrong}</span>
+                            <td className="border border-slate-300 px-3 py-2 text-center font-bold text-emerald-700 font-en">
+                              {r.correct}
                             </td>
-                            <td className="py-3 pr-4 font-extrabold text-emerald-700 font-en">
-                              {r.netScore} / {r.totalPossible}
+                            <td className="border border-slate-300 px-3 py-2 text-center font-bold text-rose-600 font-en">
+                              {r.wrong}
                             </td>
-                            <td className="py-3 pr-4 font-bold text-slate-700 font-en">
-                              {r.accuracy}%
+                            <td className="border border-slate-300 px-3 py-2 text-center font-extrabold text-slate-900 font-en">
+                              {r.netScore}
                             </td>
-                            <td className="py-3 text-xs text-slate-500">{r.date}</td>
+                            <td className="border border-slate-300 px-3 py-2 text-center font-extrabold text-emerald-800 font-en">
+                              {remark}
+                            </td>
                           </tr>
                         );
                       })}
