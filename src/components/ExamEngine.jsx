@@ -372,9 +372,8 @@ export function ExamEngine({
                           setAuthMode('login');
                           setFormError('');
                         }}
-                        className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold font-bn ${
-                          authMode === 'login' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'
-                        }`}
+                        className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold font-bn ${authMode === 'login' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'
+                          }`}
                       >
                         লগইন
                       </button>
@@ -384,11 +383,10 @@ export function ExamEngine({
                           setAuthMode('register');
                           setFormError('');
                         }}
-                        className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold font-bn ${
-                          authMode === 'register'
-                            ? 'bg-white text-emerald-700 shadow-sm'
-                            : 'text-slate-600'
-                        }`}
+                        className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold font-bn ${authMode === 'register'
+                          ? 'bg-white text-emerald-700 shadow-sm'
+                          : 'text-slate-600'
+                          }`}
                       >
                         নতুন অ্যাকাউন্ট
                       </button>
@@ -544,7 +542,7 @@ export function ExamEngine({
     return (
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
         {/* Sticky Exam Bar */}
-        <div className="sticky top-16 z-30 mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur-md">
+        <div className="sticky top-14 z-30 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur-md sm:top-16 sm:mb-6 sm:p-4">
           <div>
             <h2 className="text-sm font-bold text-slate-900 sm:text-base font-bn">
               {selectedExam.title}
@@ -692,7 +690,7 @@ export function ExamEngine({
 
           {/* OMR Navigator Palette */}
           <div className="lg:col-span-4">
-            <div className="sticky top-40 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-40">
               <h4 className="text-sm font-bold text-slate-900 font-bn">প্রশ্ন নেভিগেটর (OMR Sheet)</h4>
               <div className="mt-3 flex flex-wrap gap-3 text-[11px] font-medium text-slate-600 font-bn">
                 <span className="flex items-center gap-1">
