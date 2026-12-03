@@ -474,31 +474,6 @@ export function ExamEngine({
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 font-bn">
-                    নেগেটিভ মার্কিং (প্রতি ভুল উত্তরে কত নম্বর কাটা যাবে)
-                  </label>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
-                    {[
-                      { val: 0, label: '0.00 (নেগেটিভ মার্ক নেই)' },
-                      { val: 0.25, label: '-0.25 (ঐচ্ছিক)' },
-                      { val: 0.5, label: '-0.50 (ঐচ্ছিক)' },
-                    ].map((opt) => (
-                      <button
-                        key={opt.val}
-                        type="button"
-                        onClick={() => setNegativeMark(opt.val)}
-                        className={`cursor-pointer rounded-xl border px-2.5 py-2.5 text-xs font-bold transition font-en ${negativeMark === opt.val
-                          ? 'border-rose-500 bg-rose-50 text-rose-700'
-                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                          }`}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 font-bn">
                     পরীক্ষার ধরন (Exam Mode)
                   </label>
                   <div className="mt-2 grid grid-cols-2 gap-2">
