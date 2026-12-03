@@ -3,10 +3,12 @@ import {
   ArrowRight,
   Award,
   BookOpenCheck,
+  Calendar,
   CheckCircle2,
   Clock,
   FileSpreadsheet,
   GraduationCap,
+  MessageCircle,
   ShieldAlert,
   Sparkles,
   TrendingUp,
@@ -147,6 +149,103 @@ export function HomeView({ onStartExam, onNavigate }) {
               >
                 <span>এখনই পরীক্ষা দিন</span>
                 <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CAAB 2026 Free Model Exam Routine */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-md">
+          <div className="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 px-6 py-6 text-white sm:px-8">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 text-xs font-bold text-amber-300 border border-amber-300/30 font-bn">
+                  <Calendar className="h-3.5 w-3.5" /> পরীক্ষাগুলো সম্পূর্ণ ফ্রি
+                </span>
+                <h2 className="mt-2 text-xl font-extrabold sm:text-2xl font-bn">
+                  CAAB অনলাইন ফ্রী মডেল পরীক্ষার রুটিন ২০২৬
+                </h2>
+                <p className="mt-1 text-xs text-emerald-100 sm:text-sm font-bn">
+                  নন-ডিপার্টমেন্ট (MCQ) • প্রতিটি পরীক্ষার সময়: রাত ৮টা • পূর্ণমান: ৫০
+                </p>
+              </div>
+
+              <a
+                href="https://wa.me/8801577777195"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-sm transition hover:bg-amber-300 sm:text-sm font-bn"
+              >
+                <MessageCircle className="h-4 w-4" />
+                <span>WhatsApp গ্রুপ: 01577777195</span>
+              </a>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto p-4 sm:p-6">
+            <table className="w-full min-w-[540px] border-collapse overflow-hidden rounded-2xl border border-emerald-100 text-left">
+              <thead>
+                <tr className="bg-emerald-900 text-white text-xs sm:text-sm font-bn">
+                  <th className="px-4 py-3.5 font-bold">মডেল নং ও তারিখ</th>
+                  <th className="px-4 py-3.5 font-bold">নন-ডিপার্টমেন্ট (MCQ)</th>
+                  <th className="px-4 py-3.5 text-center font-bold">পূর্ণমান</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-emerald-100 text-sm font-bn">
+                {[
+                  {
+                    model: 'মডেল – ০১',
+                    date: '৫ ডিসেম্বর, (শনিবার) রাত ৮টা',
+                    subject: 'বাংলা',
+                    marks: '৫০',
+                  },
+                  {
+                    model: 'মডেল – ০২',
+                    date: '৯ ডিসেম্বর, (বুধবার) রাত ৮টা',
+                    subject: 'ইংরেজি',
+                    marks: '৫০',
+                  },
+                  {
+                    model: 'মডেল – ০৩',
+                    date: '১৩ ডিসেম্বর, (রবিবার) রাত ৮টা',
+                    subject: 'সাধারণ জ্ঞান',
+                    marks: '৫০',
+                  },
+                  {
+                    model: 'মডেল – ০৪',
+                    date: '১৭ ডিসেম্বর, (বৃহস্পতিবার) রাত ৮টা',
+                    subject: 'গণিত',
+                    marks: '৫০',
+                  },
+                ].map((row, idx) => (
+                  <tr
+                    key={row.model}
+                    className={idx % 2 === 1 ? 'bg-emerald-50/60' : 'bg-white'}
+                  >
+                    <td className="px-4 py-3.5">
+                      <div className="font-extrabold text-slate-900">{row.model}</div>
+                      <div className="text-xs text-slate-600">{row.date}</div>
+                    </td>
+                    <td className="px-4 py-3.5 font-bold text-emerald-800">{row.subject}</td>
+                    <td className="px-4 py-3.5 text-center font-extrabold text-slate-900">
+                      {row.marks}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-xs sm:text-sm font-bn">
+              <span className="font-bold text-emerald-900">
+                ফ্রী অনলাইন পরীক্ষায় অংশগ্রহণ করতে WhatsApp গ্রুপে জয়েন করুন (01577777195)
+              </span>
+              <button
+                onClick={() => onNavigate('exam')}
+                className="cursor-pointer rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-700"
+              >
+                পরীক্ষা কেন্দ্রে যান →
               </button>
             </div>
           </div>
