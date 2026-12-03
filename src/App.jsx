@@ -503,7 +503,11 @@ export default function App() {
 
       <main className="flex-1">
         {activeTab === 'home' && (
-          <HomeView onStartExam={handleStartExam} onNavigate={handleNavigate} />
+          <HomeView
+            exams={allExams}
+            onStartExam={handleStartExam}
+            onNavigate={handleNavigate}
+          />
         )}
         {activeTab === 'exam' && (
           <ExamEngine
