@@ -537,6 +537,7 @@ export default function App() {
               studentAccount={studentAccount}
               onLoginStudent={handleLoginStudent}
               studentAccounts={studentAccounts}
+              examHistory={examHistory}
               isResultPublished={isResultPublished}
               role={role}
             />

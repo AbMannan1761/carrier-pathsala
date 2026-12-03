@@ -32,6 +32,7 @@ export function ExamEngine({
   studentAccount,
   onLoginStudent,
   studentAccounts = [],
+  examHistory = [],
   isResultPublished = false,
   role = 'student',
 }) {
@@ -69,7 +70,83 @@ export function ExamEngine({
   const [flagged, setFlagged] = useState({}); // { [questionIndex]: true }
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [endTimestamp, setEndTimestamp] = useState(0);
+  const [resumedBanner, setResumedBanner] = useState(false);
   const [reviewFilter, setReviewFilter] = useState('all'); // 'all' | 'wrong' | 'correct' | 'skipped'
+
+  const alreadyTaken = useMemo(() => {
+    if (role === 'teacher' || !studentAccount?.mobile || !selectedExam) return false;
+    return examHistory.some(
+      (r) => r.examId === selectedExam.id && r.studentMobile === studentAccount.mobile
+    );
+  }, [role, studentAccount, selectedExam, examHistory]);
+
+  // Auto-resume interrupted exam session on reload/disconnect
+  useEffect(() => {
+    if (stage !== 'setup') return;
+    try {
+      const raw = localStorage.getItem('cp_active_exam_session');
+      if (!raw) return;
+      const session = JSON.parse(raw);
+      if (!session || !session.activeQuestions?.length) return;
+      if (studentAccount?.mobile && session.studentMobile !== studentAccount.mobile) return;
+
+      const hasSubmitted = examHistory.some(
+        (r) => r.examId === session.examId && r.studentMobile === session.studentMobile
+      );
+      if (hasSubmitted && role !== 'teacher') {
+        localStorage.removeItem('cp_active_exam_session');
+        return;
+      }
+
+      const remaining = Math.floor((session.endTimestamp - Date.now()) / 1000);
+      setSelectedExamId(session.examId);
+      setActiveQuestions(session.activeQuestions);
+      setAnswers(session.answers || {});
+      setFlagged(session.flagged || {});
+      setCurrentIdx(session.currentIdx || 0);
+      setExamMode(session.examMode || 'exam');
+      setEndTimestamp(session.endTimestamp);
+      setElapsedSeconds(
+        Math.max(0, (session.durationSeconds || 2400) - Math.max(0, remaining))
+      );
+
+      if (remaining > 0 || session.examMode === 'practice') {
+        setSecondsLeft(Math.max(1, remaining));
+        setResumedBanner(true);
+        setStage('running');
+      } else {
+        setSecondsLeft(0);
+        setStage('running');
+      }
+    } catch {
+      // ignore corrupted session
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [studentAccount?.mobile]);
+
+  // Persist active exam progress automatically on every answer/navigation
+  useEffect(() => {
+    if (stage !== 'running' || activeQuestions.length === 0) return;
+    try {
+      localStorage.setItem(
+        'cp_active_exam_session',
+        JSON.stringify({
+          examId: selectedExam.id,
+          studentMobile: studentAccount?.mobile || studentMobile.trim(),
+          examMode,
+          endTimestamp,
+          durationSeconds: (selectedExam.durationMinutes || 45) * 60,
+          activeQuestions,
+          answers,
+          flagged,
+          currentIdx,
+        })
+      );
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [stage, answers, flagged, currentIdx, activeQuestions, selectedExam, studentAccount, studentMobile, examMode, endTimestamp]);
 
   useEffect(() => {
     if (initialExamId) {
@@ -163,6 +240,19 @@ export function ExamEngine({
       }
     }
 
+    // Enforce 1-attempt-per-student lock
+    const hasSubmittedBefore =
+      role !== 'teacher' &&
+      examHistory.some(
+        (r) => r.examId === selectedExam.id && r.studentMobile === activeStudent.mobile
+      );
+    if (hasSubmittedBefore) {
+      setFormError(
+        'আপনি ইতিমধ্যেই এই পরীক্ষায় অংশগ্রহণ করেছেন। একজন পরীক্ষার্থী একটি পরীক্ষা ১ বারই দিতে পারবে।'
+      );
+      return;
+    }
+
     setFormError('');
     setStudentName(activeStudent.studentName);
     setStudentMobile(activeStudent.mobile);
@@ -171,17 +261,23 @@ export function ExamEngine({
     if (shuffleQuestions) {
       qList.sort(() => Math.random() - 0.5);
     }
+    const durationSecs = (selectedExam.durationMinutes || 45) * 60;
+    const targetEnd = Date.now() + durationSecs * 1000;
     setActiveQuestions(qList);
     setCurrentIdx(0);
     setAnswers({});
     setFlagged({});
     setElapsedSeconds(0);
-    setSecondsLeft((selectedExam.durationMinutes || 45) * 60);
+    setEndTimestamp(targetEnd);
+    setSecondsLeft(durationSecs);
+    setResumedBanner(false);
     setReviewFilter('all');
     setStage('running');
   };
 
   const finishExam = () => {
+    localStorage.removeItem('cp_active_exam_session');
+    setResumedBanner(false);
     setStage('result');
     // Compute summary and persist
     let correct = 0;
@@ -530,13 +626,20 @@ export function ExamEngine({
                   />
                 </label>
 
-                <button
-                  onClick={startExam}
-                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 font-bn"
-                >
-                  <Play className="h-5 w-5" />
-                  <span>পরীক্ষা শুরু করুন ({selectedExam.questions.length}টি প্রশ্ন)</span>
-                </button>
+                {alreadyTaken ? (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-center text-xs font-bold text-amber-900 font-bn">
+                    ✓ আপনি এই পরীক্ষায় ইতিমধ্যেই অংশগ্রহণ করেছেন। একজন পরীক্ষার্থী প্রতিটি পরীক্ষা
+                    ১ বারই দিতে পারবে।
+                  </div>
+                ) : (
+                  <button
+                    onClick={startExam}
+                    className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 font-bn"
+                  >
+                    <Play className="h-5 w-5" />
+                    <span>পরীক্ষা শুরু করুন ({selectedExam.questions.length}টি প্রশ্ন)</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -554,6 +657,12 @@ export function ExamEngine({
 
     return (
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        {resumedBanner && (
+          <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-bold text-emerald-900 font-bn">
+            ✓ নেটওয়ার্ক সংযোগ বিচ্ছিন্ন বা পেজ রিলোড হওয়ায় আপনার আগের উত্তরগুলো সংরক্ষিত ছিল —
+            আপনি ঠিক যেখান থেকে ছেড়েছিলেন সেখান থেকেই পরীক্ষা চালিয়ে যাচ্ছেন!
+          </div>
+        )}
         {/* Sticky Exam Bar */}
         <div className="sticky top-14 z-30 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-sm backdrop-blur-md sm:top-16 sm:mb-6 sm:p-4">
           <div>
