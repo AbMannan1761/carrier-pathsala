@@ -612,7 +612,7 @@ export function UploadAndFormsView({
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 font-bn"
               >
                 <Download className="h-4 w-4" />
-                <span>CSV ডাউনলোড (Excel)</span>
+                <span>পরীক্ষার্থীদের তথ্য CSV</span>
               </button>
               {onClearRegistrations && (
                 <button
@@ -723,6 +723,7 @@ export function UploadAndFormsView({
                           const headers = [
                             'SL',
                             'Name',
+                            'Mobile',
                             'Department',
                             'Exam Title',
                             'Correct',
@@ -741,9 +742,11 @@ export function UploadAndFormsView({
                               matchedReg?.department ||
                               matchedReg?.district ||
                               '';
+                            const mob = r.studentMobile || matchedReg?.mobile || '';
                             return [
                               i + 1,
                               `"${(r.studentName || '').replace(/"/g, '""')}"`,
+                              `"${mob}"`,
                               `"${dept.replace(/"/g, '""')}"`,
                               `"${(r.examTitle || '').replace(/"/g, '""')}"`,
                               r.correct,
@@ -759,14 +762,18 @@ export function UploadAndFormsView({
                           const url = URL.createObjectURL(blob);
                           const a = document.createElement('a');
                           a.href = url;
-                          a.download = 'career-pathshala-merit-list.csv';
+                          const fileSlug =
+                            resultExamFilter === 'all'
+                              ? 'all-exams-merit-list'
+                              : resultExamFilter.replace(/[^\w\u0980-\u09FF]+/g, '-');
+                          a.download = `${fileSlug}-result.csv`;
                           a.click();
                           URL.revokeObjectURL(url);
                         }}
                         className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-600 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100 font-bn"
                       >
                         <Download className="h-4 w-4" />
-                        <span>মেধাতালিকা CSV</span>
+                        <span>রেজাল্ট / মেধাতালিকা CSV</span>
                       </button>
 
                       <button
