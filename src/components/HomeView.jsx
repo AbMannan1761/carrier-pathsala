@@ -76,8 +76,8 @@ export function HomeView({ onStartExam, onNavigate }) {
                 <div className="text-[11px] text-emerald-100/80 sm:text-xs font-bn">LGED লাইভ প্রশ্ন সেট</div>
               </div>
               <div>
-                <div className="text-lg font-extrabold text-amber-300 sm:text-2xl font-en">-0.25 / -0.50</div>
-                <div className="text-[11px] text-emerald-100/80 sm:text-xs font-bn">সঠিক নেগেটিভ মার্কিং</div>
+                <div className="text-lg font-extrabold text-amber-300 sm:text-2xl font-en">0.00</div>
+                <div className="text-[11px] text-emerald-100/80 sm:text-xs font-bn">নেগেটিভ মার্ক নেই</div>
               </div>
             </div>
           </div>
@@ -100,9 +100,9 @@ export function HomeView({ onStartExam, onNavigate }) {
                 <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 font-bn">
                   লাইভ মডেল টেস্ট • আপলোডকৃত
                 </span>
-                <span className="flex items-center gap-1 text-xs font-semibold text-rose-600 font-bn">
-                  <ShieldAlert className="h-4 w-4" />
-                  নেগেটিভ মার্কিং: -০.২৫
+                <span className="flex items-center gap-1 text-xs font-semibold text-emerald-700 font-bn">
+                  <CheckCircle2 className="h-4 w-4" />
+                  নেগেটিভ মার্ক নেই (0.00)
                 </span>
               </div>
 
@@ -123,8 +123,8 @@ export function HomeView({ onStartExam, onNavigate }) {
                   <div className="text-[11px] font-medium text-slate-500 font-bn">সময়সীমা</div>
                 </div>
                 <div>
-                  <div className="text-lg font-extrabold text-rose-600 font-en">-0.25</div>
-                  <div className="text-[11px] font-medium text-slate-500 font-bn">ভুল উত্তরে কাটা</div>
+                  <div className="text-lg font-extrabold text-emerald-700 font-en">0.00</div>
+                  <div className="text-[11px] font-medium text-slate-500 font-bn">নেগেটিভ মার্ক নেই</div>
                 </div>
               </div>
 

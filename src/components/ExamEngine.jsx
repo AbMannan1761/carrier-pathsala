@@ -46,7 +46,7 @@ export function ExamEngine({ exams, initialExamId, onSaveResult, onRegisterExami
     () => localStorage.getItem('cp_student_district') || ''
   );
   const [formError, setFormError] = useState('');
-  const [negativeMark, setNegativeMark] = useState(0.25);
+  const [negativeMark, setNegativeMark] = useState(0);
   const [examMode, setExamMode] = useState('exam'); // 'exam' | 'practice'
   const [shuffleQuestions, setShuffleQuestions] = useState(false);
 
@@ -67,7 +67,7 @@ export function ExamEngine({ exams, initialExamId, onSaveResult, onRegisterExami
 
   useEffect(() => {
     if (selectedExam) {
-      setNegativeMark(selectedExam.negativeMark ?? 0.25);
+      setNegativeMark(selectedExam.negativeMark ?? 0);
     }
   }, [selectedExam]);
 
@@ -362,9 +362,9 @@ export function ExamEngine({ exams, initialExamId, onSaveResult, onRegisterExami
                   </label>
                   <div className="mt-2 grid grid-cols-3 gap-2">
                     {[
-                      { val: 0.25, label: '-0.25 (LGED/Bank)' },
-                      { val: 0.5, label: '-0.50 (BCS/NTRCA)' },
-                      { val: 0, label: '0.00 (No Negative)' },
+                      { val: 0, label: '0.00 (নেগেটিভ মার্ক নেই)' },
+                      { val: 0.25, label: '-0.25 (ঐচ্ছিক)' },
+                      { val: 0.5, label: '-0.50 (ঐচ্ছিক)' },
                     ].map((opt) => (
                       <button
                         key={opt.val}

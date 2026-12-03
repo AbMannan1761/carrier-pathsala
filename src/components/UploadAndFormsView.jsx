@@ -37,7 +37,7 @@ export function UploadAndFormsView({
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('LGED / Job Prep');
   const [duration, setDuration] = useState(30);
-  const [negativeMark, setNegativeMark] = useState(0.25);
+  const [negativeMark, setNegativeMark] = useState(0);
   const [rawText, setRawText] = useState('');
   const [statusMsg, setStatusMsg] = useState(null);
 
