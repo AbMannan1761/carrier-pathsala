@@ -329,13 +329,15 @@ export default function App() {
   };
 
   const handleLoginStudent = async (account, examObj) => {
+    const dept = account.department || account.district || '';
     const cleanAccount = {
       userId: account.userId || account.mobile,
       studentName: account.studentName,
       mobile: account.mobile,
+      department: dept,
       password: account.password || '',
       email: account.email || '',
-      district: account.district || '',
+      district: dept,
     };
     setStudentAccount(cleanAccount);
 

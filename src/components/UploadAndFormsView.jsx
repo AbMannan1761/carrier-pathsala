@@ -591,12 +591,12 @@ export function UploadAndFormsView({
               <button
                 type="button"
                 onClick={() => {
-                  const headers = ['Name', 'Mobile', 'Email', 'District', 'Exam', 'Date'];
+                  const headers = ['Name', 'Mobile', 'Department', 'Email', 'Exam', 'Date'];
                   const rows = registrations.map((r) => [
                     `"${(r.studentName || '').replace(/"/g, '""')}"`,
                     `"${(r.mobile || '').replace(/"/g, '""')}"`,
+                    `"${(r.department || r.district || '').replace(/"/g, '""')}"`,
                     `"${(r.email || '').replace(/"/g, '""')}"`,
-                    `"${(r.district || '').replace(/"/g, '""')}"`,
                     `"${(r.examTitle || '').replace(/"/g, '""')}"`,
                     `"${(r.date || '').replace(/"/g, '""')}"`,
                   ]);
@@ -639,8 +639,8 @@ export function UploadAndFormsView({
                 <tr className="border-b border-slate-200 text-xs text-slate-500 font-bn">
                   <th className="py-3 pr-4">পরীক্ষার্থীর নাম</th>
                   <th className="py-3 pr-4">মোবাইল নম্বর</th>
+                  <th className="py-3 pr-4">ডিপার্টমেন্ট</th>
                   <th className="py-3 pr-4">ইমেইল</th>
-                  <th className="py-3 pr-4">জেলা / প্রতিষ্ঠান</th>
                   <th className="py-3 pr-4">পরীক্ষা</th>
                   <th className="py-3">সময়</th>
                 </tr>
@@ -650,8 +650,10 @@ export function UploadAndFormsView({
                   <tr key={reg.id}>
                     <td className="py-3 pr-4 font-bold text-slate-900">{reg.studentName}</td>
                     <td className="py-3 pr-4 font-bold text-emerald-700 font-en">{reg.mobile}</td>
+                    <td className="py-3 pr-4 font-semibold text-indigo-700">
+                      {reg.department || reg.district || '—'}
+                    </td>
                     <td className="py-3 pr-4 text-xs text-slate-600 font-en">{reg.email || '—'}</td>
-                    <td className="py-3 pr-4 text-slate-700">{reg.district || '—'}</td>
                     <td className="py-3 pr-4 text-xs text-slate-600">{reg.examTitle}</td>
                     <td className="py-3 text-xs text-slate-500">{reg.date}</td>
                   </tr>
@@ -710,6 +712,7 @@ export function UploadAndFormsView({
                           const headers = [
                             'Rank',
                             'Student Name',
+                            'Department',
                             'Exam Title',
                             'Correct',
                             'Wrong',
@@ -718,17 +721,30 @@ export function UploadAndFormsView({
                             'Accuracy (%)',
                             'Date',
                           ];
-                          const rows = rankedResults.map((r, i) => [
-                            i + 1,
-                            `"${(r.studentName || '').replace(/"/g, '""')}"`,
-                            `"${(r.examTitle || '').replace(/"/g, '""')}"`,
-                            r.correct,
-                            r.wrong,
-                            r.netScore,
-                            r.totalPossible,
-                            r.accuracy,
-                            `"${(r.date || '').replace(/"/g, '""')}"`,
-                          ]);
+                          const rows = rankedResults.map((r, i) => {
+                            const matchedReg = registrations.find(
+                              (reg) =>
+                                (r.studentMobile && reg.mobile === r.studentMobile) ||
+                                reg.studentName === r.studentName
+                            );
+                            const dept =
+                              r.department ||
+                              matchedReg?.department ||
+                              matchedReg?.district ||
+                              '';
+                            return [
+                              i + 1,
+                              `"${(r.studentName || '').replace(/"/g, '""')}"`,
+                              `"${dept.replace(/"/g, '""')}"`,
+                              `"${(r.examTitle || '').replace(/"/g, '""')}"`,
+                              r.correct,
+                              r.wrong,
+                              r.netScore,
+                              r.totalPossible,
+                              r.accuracy,
+                              `"${(r.date || '').replace(/"/g, '""')}"`,
+                            ];
+                          });
                           const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
                           const blob = new Blob(['\uFEFF' + csv], {
                             type: 'text/csv;charset=utf-8;',
@@ -771,6 +787,7 @@ export function UploadAndFormsView({
                       <tr className="border-b border-slate-200 text-xs text-slate-500 font-bn">
                         <th className="py-3 pr-4">মেধাক্রম</th>
                         <th className="py-3 pr-4">পরীক্ষার্থীর নাম</th>
+                        <th className="py-3 pr-4">ডিপার্টমেন্ট</th>
                         <th className="py-3 pr-4">পরীক্ষার নাম</th>
                         <th className="py-3 pr-4">সঠিক / ভুল</th>
                         <th className="py-3 pr-4">প্রাপ্ত নম্বর</th>
@@ -779,26 +796,38 @@ export function UploadAndFormsView({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-bn">
-                      {rankedResults.map((r, idx) => (
-                        <tr key={r.id || idx} className={idx < 3 ? 'bg-amber-50/40' : ''}>
-                          <td className="py-3 pr-4 font-extrabold text-emerald-700 font-en">
-                            #{idx + 1}
-                          </td>
-                          <td className="py-3 pr-4 font-bold text-slate-900">{r.studentName}</td>
-                          <td className="py-3 pr-4 text-xs text-slate-600">{r.examTitle}</td>
-                          <td className="py-3 pr-4 font-en">
-                            <span className="font-bold text-emerald-700">{r.correct}</span> /{' '}
-                            <span className="font-bold text-rose-600">{r.wrong}</span>
-                          </td>
-                          <td className="py-3 pr-4 font-extrabold text-emerald-700 font-en">
-                            {r.netScore} / {r.totalPossible}
-                          </td>
-                          <td className="py-3 pr-4 font-bold text-slate-700 font-en">
-                            {r.accuracy}%
-                          </td>
-                          <td className="py-3 text-xs text-slate-500">{r.date}</td>
-                        </tr>
-                      ))}
+                      {rankedResults.map((r, idx) => {
+                        const matchedReg = registrations.find(
+                          (reg) =>
+                            (r.studentMobile && reg.mobile === r.studentMobile) ||
+                            reg.studentName === r.studentName
+                        );
+                        const dept =
+                          r.department || matchedReg?.department || matchedReg?.district || '—';
+                        return (
+                          <tr key={r.id || idx} className={idx < 3 ? 'bg-amber-50/40' : ''}>
+                            <td className="py-3 pr-4 font-extrabold text-emerald-700 font-en">
+                              #{idx + 1}
+                            </td>
+                            <td className="py-3 pr-4 font-bold text-slate-900">{r.studentName}</td>
+                            <td className="py-3 pr-4 text-xs font-semibold text-indigo-700">
+                              {dept}
+                            </td>
+                            <td className="py-3 pr-4 text-xs text-slate-600">{r.examTitle}</td>
+                            <td className="py-3 pr-4 font-en">
+                              <span className="font-bold text-emerald-700">{r.correct}</span> /{' '}
+                              <span className="font-bold text-rose-600">{r.wrong}</span>
+                            </td>
+                            <td className="py-3 pr-4 font-extrabold text-emerald-700 font-en">
+                              {r.netScore} / {r.totalPossible}
+                            </td>
+                            <td className="py-3 pr-4 font-bold text-slate-700 font-en">
+                              {r.accuracy}%
+                            </td>
+                            <td className="py-3 text-xs text-slate-500">{r.date}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

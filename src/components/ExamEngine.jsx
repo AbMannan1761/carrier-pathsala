@@ -53,7 +53,7 @@ export function ExamEngine({
     () => studentAccount?.email || localStorage.getItem('cp_student_email') || ''
   );
   const [studentDistrict, setStudentDistrict] = useState(
-    () => studentAccount?.district || localStorage.getItem('cp_student_district') || ''
+    () => studentAccount?.department || studentAccount?.district || localStorage.getItem('cp_student_district') || ''
   );
   const [studentPassword, setStudentPassword] = useState('');
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
@@ -142,10 +142,15 @@ export function ExamEngine({
           setFormError(nameCheck.message);
           return;
         }
+        if (!studentDistrict.trim()) {
+          setFormError('অনুগ্রহ করে আপনার ডিপার্টমেন্ট (Department) নির্বাচন করুন।');
+          return;
+        }
         activeStudent = {
           userId: mobCheck.value,
           studentName: nameCheck.value,
           mobile: mobCheck.value,
+          department: studentDistrict.trim(),
           password: studentPassword.trim(),
           email: studentEmail.trim(),
           district: studentDistrict.trim(),
@@ -201,6 +206,7 @@ export function ExamEngine({
       examTitle: selectedExam.title,
       studentName: studentAccount?.studentName || studentName.trim() || 'শিক্ষার্থী',
       studentMobile: studentAccount?.mobile || studentMobile.trim() || '',
+      department: studentAccount?.department || studentAccount?.district || studentDistrict.trim() || '',
       totalQuestions: activeQuestions.length,
       correct,
       wrong,
@@ -436,6 +442,25 @@ export function ExamEngine({
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                           <div>
                             <label className="block text-xs font-bold text-slate-700 font-bn">
+                              ডিপার্টমেন্ট (Department) *
+                            </label>
+                            <select
+                              value={studentDistrict}
+                              onChange={(e) => setStudentDistrict(e.target.value)}
+                              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium focus:border-emerald-600 focus:outline-none font-bn"
+                            >
+                              <option value="">নির্বাচন করুন...</option>
+                              <option value="Civil (সিভিল)">Civil (সিভিল)</option>
+                              <option value="Electrical (ইলেকট্রিক্যাল)">Electrical (ইলেকট্রিক্যাল)</option>
+                              <option value="Mechanical (মেকানিক্যাল)">Mechanical (মেকানিক্যাল)</option>
+                              <option value="CSE / IT">CSE / IT</option>
+                              <option value="Architecture (আর্কিটেকচার)">Architecture (আর্কিটেকচার)</option>
+                              <option value="General / Non-Tech (সাধারণ)">General / Non-Tech (সাধারণ)</option>
+                              <option value="অন্যান্য (Other)">অন্যান্য (Other)</option>
+                            </select>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 font-bn">
                               ইমেইল (ঐচ্ছিক)
                             </label>
                             <input
@@ -444,18 +469,6 @@ export function ExamEngine({
                               onChange={(e) => setStudentEmail(e.target.value)}
                               placeholder="name@email.com"
                               className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-emerald-600 focus:outline-none font-en"
-                            />
-                          </div>
-                          <div>
-                            <label className="block text-xs font-bold text-slate-700 font-bn">
-                              জেলা / প্রতিষ্ঠান
-                            </label>
-                            <input
-                              type="text"
-                              value={studentDistrict}
-                              onChange={(e) => setStudentDistrict(e.target.value)}
-                              placeholder="যেমন: ঢাকা"
-                              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-emerald-600 focus:outline-none font-bn"
                             />
                           </div>
                         </div>

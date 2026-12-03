@@ -11,6 +11,7 @@ export function StudentAuthModal({
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
+  const [department, setDepartment] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
@@ -60,14 +61,20 @@ export function StudentAuthModal({
       return;
     }
 
+    if (!department.trim()) {
+      setError('অনুগ্রহ করে আপনার ডিপার্টমেন্ট (Department) নির্বাচন করুন।');
+      return;
+    }
+
     setError('');
     onLoginStudent({
       userId: mobCheck.value,
       studentName: nameCheck.value,
       mobile: mobCheck.value,
+      department: department.trim(),
       password: password.trim(),
       email: '',
-      district: '',
+      district: department.trim(),
       isReturning: false,
     });
     onClose();
@@ -123,21 +130,43 @@ export function StudentAuthModal({
 
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           {mode === 'register' && (
-            <div>
-              <label className="block text-xs font-bold text-slate-700 font-bn">
-                আপনার পূর্ণ নাম *
-              </label>
-              <div className="relative mt-1">
-                <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="সঠিক নাম লিখুন"
-                  className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-4 text-sm font-medium focus:border-emerald-600 focus:outline-none font-bn"
-                />
+            <>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 font-bn">
+                  আপনার পূর্ণ নাম *
+                </label>
+                <div className="relative mt-1">
+                  <User className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="সঠিক নাম লিখুন"
+                    className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-4 text-sm font-medium focus:border-emerald-600 focus:outline-none font-bn"
+                  />
+                </div>
               </div>
-            </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 font-bn">
+                  ডিপার্টমেন্ট (Department) *
+                </label>
+                <select
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium focus:border-emerald-600 focus:outline-none font-bn"
+                >
+                  <option value="">ডিপার্টমেন্ট নির্বাচন করুন...</option>
+                  <option value="Civil (সিভিল)">Civil (সিভিল)</option>
+                  <option value="Electrical (ইলেকট্রিক্যাল)">Electrical (ইলেকট্রিক্যাল)</option>
+                  <option value="Mechanical (মেকানিক্যাল)">Mechanical (মেকানিক্যাল)</option>
+                  <option value="CSE / IT">CSE / IT</option>
+                  <option value="Architecture (আর্কিটেকচার)">Architecture (আর্কিটেকচার)</option>
+                  <option value="General / Non-Tech (সাধারণ)">General / Non-Tech (সাধারণ)</option>
+                  <option value="অন্যান্য (Other)">অন্যান্য (Other)</option>
+                </select>
+              </div>
+            </>
           )}
 
           <div>
