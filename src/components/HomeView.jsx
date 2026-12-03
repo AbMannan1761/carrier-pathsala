@@ -90,7 +90,7 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
             </div>
           </div>
 
-          {/* Right Side: Career Pathshala Quick Portal Card */}
+          {/* Right Side: Career Pathshala Overview Card (No specific exam) */}
           <div className="lg:col-span-5 space-y-3">
             <div className="flex justify-end">
               <a
@@ -107,58 +107,44 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
             <div className="rounded-3xl border border-white/20 bg-white/95 p-6 text-slate-900 shadow-2xl backdrop-blur-md">
               <div className="flex items-center justify-between">
                 <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 font-bn">
-                  চলমান ফ্রী পরীক্ষা • ২০২৬
+                  ক্যারিয়ার পাঠশালা প্ল্যাটফর্ম
                 </span>
                 <span className="flex items-center gap-1 text-xs font-semibold text-emerald-700 font-bn">
                   <CheckCircle2 className="h-4 w-4" />
-                  নেগেটিভ মার্ক নেই
+                  স্মার্ট OMR সিস্টেম
                 </span>
               </div>
 
               <h2 className="mt-4 text-xl font-bold text-slate-900 font-bn">
-                CAAB MODEL-1 (বাংলা ব্যাকরণ ও সাহিত্য)
+                একটি প্ল্যাটফর্মেই সম্পূর্ণ প্রস্তুতি
               </h2>
               <p className="mt-1 text-sm text-slate-600 font-bn">
-                রাত ৮টা থেকে রাত ১২টা পর্যন্ত যেকোনো সময় ৫০ নম্বরের অনলাইন মডেল টেস্টে অংশগ্রহণ করুন।
+                নিজের মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে একবার লগইন করেই সকল অনলাইন মডেল টেস্ট, কোর্স
+                এবং স্টাডি নোটসের সুবিধা নিন।
               </p>
 
-              <div className="mt-5 grid grid-cols-3 gap-3 rounded-2xl border border-slate-100 bg-slate-50 p-3.5 text-center">
-                <div>
-                  <div className="text-lg font-extrabold text-emerald-700 font-en">50</div>
-                  <div className="text-[11px] font-medium text-slate-500 font-bn">পূর্ণমান</div>
-                </div>
-                <div>
-                  <div className="text-lg font-extrabold text-emerald-700 font-en">40m</div>
-                  <div className="text-[11px] font-medium text-slate-500 font-bn">সময়সীমা</div>
-                </div>
-                <div>
-                  <div className="text-lg font-extrabold text-emerald-700 font-en">0.00</div>
-                  <div className="text-[11px] font-medium text-slate-500 font-bn">নেগেটিভ মার্ক</div>
-                </div>
-              </div>
-
-              <ul className="mt-5 space-y-2.5 text-sm text-slate-700 font-bn">
-                <li className="flex items-center gap-2">
+              <ul className="mt-5 space-y-3 text-sm text-slate-700 font-bn">
+                <li className="flex items-center gap-2.5 rounded-xl bg-slate-50 p-3">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে একবার লগইন করলেই হবে</span>
+                  <span>মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে ১-বার অ্যাকাউন্ট</span>
                 </li>
-                <li className="flex items-center gap-2">
+                <li className="flex items-center gap-2.5 rounded-xl bg-slate-50 p-3">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>স্বয়ংক্রিয় টাইমার, রিভিউ মার্ক ও স্মার্ট OMR শিট</span>
+                  <span>লাইভ টাইমার, রিভিউ মার্ক ও স্মার্ট OMR শিট</span>
                 </li>
-                <li className="flex items-center gap-2">
+                <li className="flex items-center gap-2.5 rounded-xl bg-slate-50 p-3">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
                   <span>ফলাফল প্রকাশের পর ড্যাশবোর্ডে স্কোর ও মেধাতালিকা</span>
                 </li>
               </ul>
 
-              <button
-                onClick={() => onStartExam('caab-model-1')}
+              <a
+                href="#all-exams"
                 className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 font-bn"
               >
-                <span>CAAB মডেল-০১ পরীক্ষা দিন</span>
+                <span>নিচের পরীক্ষাসমূহ দেখুন</span>
                 <ArrowRight className="h-4 w-4" />
-              </button>
+              </a>
             </div>
           </div>
         </div>
