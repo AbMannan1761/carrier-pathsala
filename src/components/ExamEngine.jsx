@@ -856,36 +856,6 @@ export function ExamEngine({
   }
 
   // 3. RESULT & REVIEW VIEW
-  if (!isResultPublished && role !== 'teacher') {
-    return (
-      <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-            <CheckCircle2 className="h-9 w-9" />
-          </div>
-          <h1 className="mt-4 text-2xl font-extrabold text-slate-900 font-bn">
-            আপনার পরীক্ষা সফলভাবে জমা হয়েছে!
-          </h1>
-          <p className="mt-2 text-sm text-slate-600 font-bn">
-            <strong>{selectedExam.title}</strong>-এ অংশগ্রহণ করার জন্য ধন্যবাদ,{' '}
-            <strong>{studentAccount?.studentName || studentName}</strong>।
-          </p>
-          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-bold text-amber-900 font-bn">
-            ⏳ ফলাফল এখনো প্রকাশিত হয়নি। শিক্ষক/অ্যাডমিন রেজাল্ট পাবলিশ করলে আপনার ড্যাশবোর্ডে
-            প্রাপ্ত নম্বর ও সঠিক উত্তর দেখতে পাবেন।
-          </div>
-          <button
-            onClick={() => setStage('setup')}
-            className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700 font-bn"
-          >
-            <RotateCcw className="h-4 w-4" />
-            <span>পরীক্ষা কেন্দ্রে ফিরে যান</span>
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   const filteredReview = activeQuestions
     .map((q, idx) => ({ q, idx, userAns: answers[idx] }))
     .filter((item) => {

@@ -141,28 +141,16 @@ export function DashboardView({
                   {myExams.map((item) => (
                     <tr key={item.id}>
                       <td className="py-3 pr-4 font-bold text-slate-900">{item.examTitle}</td>
-                      {isResultPublished || role === 'teacher' ? (
-                        <>
-                          <td className="py-3 pr-4 font-en">
-                            <span className="font-bold text-emerald-700">{item.correct}</span> /{' '}
-                            <span className="font-bold text-rose-600">{item.wrong}</span>
-                          </td>
-                          <td className="py-3 pr-4 font-extrabold text-emerald-700 font-en">
-                            {item.netScore} / {item.totalPossible}
-                          </td>
-                          <td className="py-3 pr-4 font-bold text-slate-700 font-en">
-                            {item.accuracy}%
-                          </td>
-                        </>
-                      ) : (
-                        <>
-                          <td className="py-3 pr-4 text-xs font-bold text-amber-700">জমা হয়েছে ✓</td>
-                          <td className="py-3 pr-4 text-xs font-bold text-amber-700">
-                            ফলাফল অপেক্ষমাণ
-                          </td>
-                          <td className="py-3 pr-4 text-xs text-slate-400">—</td>
-                        </>
-                      )}
+                      <td className="py-3 pr-4 font-en">
+                        <span className="font-bold text-emerald-700">{item.correct}</span> /{' '}
+                        <span className="font-bold text-rose-600">{item.wrong}</span>
+                      </td>
+                      <td className="py-3 pr-4 font-extrabold text-emerald-700 font-en">
+                        {item.netScore} / {item.totalPossible}
+                      </td>
+                      <td className="py-3 pr-4 font-bold text-slate-700 font-en">
+                        {item.accuracy}%
+                      </td>
                       <td className="py-3 text-xs text-slate-500">{item.date}</td>
                     </tr>
                   ))}
