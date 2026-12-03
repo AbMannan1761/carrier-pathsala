@@ -12,12 +12,34 @@ import { UploadAndFormsView } from './components/UploadAndFormsView';
 import { DEFAULT_EXAMS } from './data/platformData';
 import { isSupabaseConfigured, supabase } from './lib/supabaseClient';
 
+const DEFAULT_ADMIN = {
+  userId: import.meta.env.VITE_ADMIN_USER_ID || 'admin',
+  password: import.meta.env.VITE_ADMIN_PASSWORD || 'cp@2026',
+  name: 'প্রধান অ্যাডমিন',
+};
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
-  const [selectedExamId, setSelectedExamId] = useState('lged-model-cp-full');
+  const [selectedExamId, setSelectedExamId] = useState('caab-model-1');
   const [role, setRole] = useState(() => localStorage.getItem('cp_user_role') || 'student');
-  const [teacherPin, setTeacherPin] = useState(
-    () => localStorage.getItem('cp_teacher_pin') || '2026'
+  const [currentAdmin, setCurrentAdmin] = useState(() => {
+    try {
+      const saved = localStorage.getItem('cp_current_admin');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [teachers, setTeachers] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('cp_teachers') || '[]');
+      return saved.length > 0 ? saved : [DEFAULT_ADMIN];
+    } catch {
+      return [DEFAULT_ADMIN];
+    }
+  });
+  const [isResultPublished, setIsResultPublished] = useState(
+    () => localStorage.getItem('cp_result_published') === 'true'
   );
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [studentModalOpen, setStudentModalOpen] = useState(false);
@@ -27,6 +49,13 @@ export default function App() {
       return saved ? JSON.parse(saved) : null;
     } catch {
       return null;
+    }
+  });
+  const [studentAccounts, setStudentAccounts] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('cp_student_accounts') || '[]');
+    } catch {
+      return [];
     }
   });
 
@@ -75,16 +104,20 @@ export default function App() {
     if (!isSupabaseConfigured || !supabase) return;
 
     async function loadCloudData() {
-      const [examsRes, resultsRes, formsRes, regRes] = await Promise.all([
-        supabase.from('exams').select('*').order('created_at', { ascending: false }),
-        supabase.from('exam_results').select('*').order('created_at', { ascending: false }).limit(50),
-        supabase.from('google_forms').select('*').order('created_at', { ascending: false }),
-        supabase
-          .from('examinee_registrations')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(100),
-      ]);
+      const [examsRes, resultsRes, formsRes, regRes, studRes, teachRes, settingsRes] =
+        await Promise.all([
+          supabase.from('exams').select('*').order('created_at', { ascending: false }),
+          supabase.from('exam_results').select('*').order('created_at', { ascending: false }).limit(50),
+          supabase.from('google_forms').select('*').order('created_at', { ascending: false }),
+          supabase
+            .from('examinee_registrations')
+            .select('*')
+            .order('created_at', { ascending: false })
+            .limit(100),
+          supabase.from('student_accounts').select('*'),
+          supabase.from('teachers').select('*'),
+          supabase.from('app_settings').select('*').eq('key', 'result_published'),
+        ]);
 
       if (!examsRes.error && examsRes.data) {
         setCustomExams(
@@ -150,6 +183,33 @@ export default function App() {
           }))
         );
       }
+
+      if (!studRes.error && studRes.data) {
+        setStudentAccounts(
+          studRes.data.map((s) => ({
+            userId: s.user_id,
+            password: s.password,
+            studentName: s.student_name,
+            mobile: s.mobile,
+            email: s.email || '',
+            district: s.district || '',
+          }))
+        );
+      }
+
+      if (!teachRes.error && teachRes.data && teachRes.data.length > 0) {
+        const merged = [DEFAULT_ADMIN];
+        teachRes.data.forEach((t) => {
+          if (t.user_id !== DEFAULT_ADMIN.userId) {
+            merged.push({ userId: t.user_id, password: t.password, name: t.name });
+          }
+        });
+        setTeachers(merged);
+      }
+
+      if (!settingsRes.error && settingsRes.data && settingsRes.data.length > 0) {
+        setIsResultPublished(settingsRes.data[0].value === 'true');
+      }
     }
 
     loadCloudData();
@@ -160,8 +220,24 @@ export default function App() {
   }, [role]);
 
   useEffect(() => {
-    localStorage.setItem('cp_teacher_pin', teacherPin);
-  }, [teacherPin]);
+    if (currentAdmin) {
+      localStorage.setItem('cp_current_admin', JSON.stringify(currentAdmin));
+    } else {
+      localStorage.removeItem('cp_current_admin');
+    }
+  }, [currentAdmin]);
+
+  useEffect(() => {
+    localStorage.setItem('cp_teachers', JSON.stringify(teachers));
+  }, [teachers]);
+
+  useEffect(() => {
+    localStorage.setItem('cp_result_published', String(isResultPublished));
+  }, [isResultPublished]);
+
+  useEffect(() => {
+    localStorage.setItem('cp_student_accounts', JSON.stringify(studentAccounts));
+  }, [studentAccounts]);
 
   useEffect(() => {
     localStorage.setItem('cp_custom_exams', JSON.stringify(customExams));
@@ -243,12 +319,32 @@ export default function App() {
 
   const handleLoginStudent = async (account, examObj) => {
     const cleanAccount = {
+      userId: account.userId || account.mobile,
       studentName: account.studentName,
       mobile: account.mobile,
+      password: account.password || '',
       email: account.email || '',
       district: account.district || '',
     };
     setStudentAccount(cleanAccount);
+
+    // Save student account if new
+    const accExists = studentAccounts.some(
+      (a) => a.userId === cleanAccount.userId || a.mobile === cleanAccount.mobile
+    );
+    if (!accExists && cleanAccount.password) {
+      setStudentAccounts((prev) => [cleanAccount, ...prev]);
+      if (isSupabaseConfigured && supabase) {
+        await supabase.from('student_accounts').insert({
+          user_id: cleanAccount.userId,
+          password: cleanAccount.password,
+          student_name: cleanAccount.studentName,
+          mobile: cleanAccount.mobile,
+          email: cleanAccount.email,
+          district: cleanAccount.district,
+        });
+      }
+    }
 
     // Only register once per unique mobile number
     const alreadyExists = registrations.some((r) => r.mobile === cleanAccount.mobile);
@@ -274,6 +370,35 @@ export default function App() {
           district: reg.district,
         });
       }
+    }
+  };
+
+  const handleToggleResultPublished = async () => {
+    const nextVal = !isResultPublished;
+    setIsResultPublished(nextVal);
+    if (isSupabaseConfigured && supabase) {
+      await supabase
+        .from('app_settings')
+        .upsert({ key: 'result_published', value: String(nextVal) }, { onConflict: 'key' });
+    }
+  };
+
+  const handleAddTeacher = async (teacher) => {
+    setTeachers((prev) => [...prev, teacher]);
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('teachers').insert({
+        user_id: teacher.userId,
+        password: teacher.password,
+        name: teacher.name,
+      });
+    }
+  };
+
+  const handleDeleteTeacher = async (userId) => {
+    if (userId === DEFAULT_ADMIN.userId) return;
+    setTeachers((prev) => prev.filter((t) => t.userId !== userId));
+    if (isSupabaseConfigured && supabase) {
+      await supabase.from('teachers').delete().eq('user_id', userId);
     }
   };
 
@@ -347,14 +472,16 @@ export default function App() {
     }
   };
 
-  const handleTeacherLogin = () => {
+  const handleTeacherLogin = (teacherObj) => {
     setRole('teacher');
+    setCurrentAdmin(teacherObj);
     setLoginModalOpen(false);
     setActiveTab('upload');
   };
 
   const handleLogoutTeacher = () => {
     setRole('student');
+    setCurrentAdmin(null);
     if (activeTab === 'upload') {
       setActiveTab('home');
     }
@@ -385,7 +512,9 @@ export default function App() {
             onSaveResult={handleSaveResult}
             studentAccount={studentAccount}
             onLoginStudent={handleLoginStudent}
-            registrations={registrations}
+            studentAccounts={studentAccounts}
+            isResultPublished={isResultPublished}
+            role={role}
           />
         )}
         {activeTab === 'courses' && (
@@ -405,11 +534,15 @@ export default function App() {
             googleForms={googleForms}
             onAddGoogleForm={handleAddGoogleForm}
             onDeleteGoogleForm={handleDeleteGoogleForm}
-            teacherPin={teacherPin}
-            onUpdateTeacherPin={setTeacherPin}
             registrations={registrations}
             onClearRegistrations={handleClearRegistrations}
             examHistory={examHistory}
+            isResultPublished={isResultPublished}
+            onToggleResultPublished={handleToggleResultPublished}
+            teachers={teachers}
+            onAddTeacher={handleAddTeacher}
+            onDeleteTeacher={handleDeleteTeacher}
+            currentAdmin={currentAdmin}
           />
         )}
         {activeTab === 'dashboard' && (
@@ -422,6 +555,8 @@ export default function App() {
             studentAccount={studentAccount}
             onOpenStudentLogin={() => setStudentModalOpen(true)}
             onLogoutStudent={() => setStudentAccount(null)}
+            isResultPublished={isResultPublished}
+            role={role}
           />
         )}
       </main>
@@ -432,14 +567,14 @@ export default function App() {
         isOpen={loginModalOpen}
         onClose={() => setLoginModalOpen(false)}
         onLogin={handleTeacherLogin}
-        currentPin={teacherPin}
+        teachers={teachers}
       />
 
       <StudentAuthModal
         isOpen={studentModalOpen}
         onClose={() => setStudentModalOpen(false)}
         onLoginStudent={(acc) => handleLoginStudent(acc, null)}
-        existingRegistrations={registrations}
+        studentAccounts={studentAccounts}
       />
     </div>
   );

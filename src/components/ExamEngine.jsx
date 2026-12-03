@@ -31,7 +31,9 @@ export function ExamEngine({
   onSaveResult,
   studentAccount,
   onLoginStudent,
-  registrations = [],
+  studentAccounts = [],
+  isResultPublished = false,
+  role = 'student',
 }) {
   const [selectedExamId, setSelectedExamId] = useState(initialExamId || exams[0]?.id);
   const selectedExam = useMemo(
@@ -53,6 +55,8 @@ export function ExamEngine({
   const [studentDistrict, setStudentDistrict] = useState(
     () => studentAccount?.district || localStorage.getItem('cp_student_district') || ''
   );
+  const [studentPassword, setStudentPassword] = useState('');
+  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [formError, setFormError] = useState('');
   const [negativeMark, setNegativeMark] = useState(0);
   const [examMode, setExamMode] = useState('exam'); // 'exam' | 'practice'
@@ -109,24 +113,40 @@ export function ExamEngine({
         return;
       }
 
-      const existing = registrations.find((r) => r.mobile === mobCheck.value);
-      if (existing) {
-        activeStudent = {
-          studentName: existing.studentName,
-          mobile: existing.mobile,
-          email: existing.email || '',
-          district: existing.district || '',
-          isReturning: true,
-        };
+      if (studentPassword.trim().length < 4) {
+        setFormError('পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।');
+        return;
+      }
+
+      const existing = studentAccounts.find(
+        (r) => r.userId === mobCheck.value || r.mobile === mobCheck.value
+      );
+
+      if (authMode === 'login') {
+        if (!existing) {
+          setFormError('এই মোবাইল নম্বরে কোনো অ্যাকাউন্ট নেই। "নতুন অ্যাকাউন্ট" সিলেক্ট করে তৈরি করুন।');
+          return;
+        }
+        if (existing.password !== studentPassword.trim()) {
+          setFormError('পাসওয়ার্ড ভুল হয়েছে! সঠিক পাসওয়ার্ড দিন।');
+          return;
+        }
+        activeStudent = { ...existing, isReturning: true };
       } else {
+        if (existing) {
+          setFormError('এই নম্বরে আগেই অ্যাকাউন্ট আছে! "লগইন" সিলেক্ট করে পাসওয়ার্ড দিয়ে প্রবেশ করুন।');
+          return;
+        }
         const nameCheck = validateStudentName(studentName);
         if (!nameCheck.valid) {
           setFormError(nameCheck.message);
           return;
         }
         activeStudent = {
+          userId: mobCheck.value,
           studentName: nameCheck.value,
           mobile: mobCheck.value,
+          password: studentPassword.trim(),
           email: studentEmail.trim(),
           district: studentDistrict.trim(),
           isReturning: false,
@@ -276,11 +296,10 @@ export function ExamEngine({
                 <button
                   key={ex.id}
                   onClick={() => setSelectedExamId(ex.id)}
-                  className={`w-full cursor-pointer rounded-2xl border p-5 text-left transition ${
-                    isSelected
-                      ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-600/20'
-                      : 'border-slate-200 bg-white hover:border-emerald-300'
-                  }`}
+                  className={`w-full cursor-pointer rounded-2xl border p-5 text-left transition ${isSelected
+                    ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-600/20'
+                    : 'border-slate-200 bg-white hover:border-emerald-300'
+                    }`}
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
@@ -346,9 +365,38 @@ export function ExamEngine({
                   </div>
                 ) : (
                   <>
+                    <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode('login');
+                          setFormError('');
+                        }}
+                        className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold font-bn ${
+                          authMode === 'login' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'
+                        }`}
+                      >
+                        লগইন
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthMode('register');
+                          setFormError('');
+                        }}
+                        className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold font-bn ${
+                          authMode === 'register'
+                            ? 'bg-white text-emerald-700 shadow-sm'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        নতুন অ্যাকাউন্ট
+                      </button>
+                    </div>
+
                     <div>
                       <label className="block text-xs font-bold text-slate-700 font-bn">
-                        মোবাইল নম্বর (১১ সংখ্যা) *
+                        ইউজার আইডি (১১ সংখ্যার মোবাইল নম্বর) *
                       </label>
                       <input
                         type="tel"
@@ -361,43 +409,60 @@ export function ExamEngine({
 
                     <div>
                       <label className="block text-xs font-bold text-slate-700 font-bn">
-                        পরীক্ষার্থীর পূর্ণ নাম *
+                        পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *
                       </label>
                       <input
-                        type="text"
-                        value={studentName}
-                        onChange={(e) => setStudentName(e.target.value)}
-                        placeholder="সঠিক নাম লিখুন (আগে অ্যাকাউন্ট থাকলে অটো লগইন হবে)"
-                        className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:border-emerald-600 focus:outline-none font-bn"
+                        type="password"
+                        value={studentPassword}
+                        onChange={(e) => setStudentPassword(e.target.value)}
+                        placeholder="পাসওয়ার্ড লিখুন"
+                        className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
                       />
                     </div>
 
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 font-bn">
-                          ইমেইল (ঐচ্ছিক)
-                        </label>
-                        <input
-                          type="email"
-                          value={studentEmail}
-                          onChange={(e) => setStudentEmail(e.target.value)}
-                          placeholder="name@email.com"
-                          className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-emerald-600 focus:outline-none font-en"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 font-bn">
-                          জেলা / প্রতিষ্ঠান
-                        </label>
-                        <input
-                          type="text"
-                          value={studentDistrict}
-                          onChange={(e) => setStudentDistrict(e.target.value)}
-                          placeholder="যেমন: ঢাকা"
-                          className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-emerald-600 focus:outline-none font-bn"
-                        />
-                      </div>
-                    </div>
+                    {authMode === 'register' && (
+                      <>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 font-bn">
+                            পরীক্ষার্থীর পূর্ণ নাম *
+                          </label>
+                          <input
+                            type="text"
+                            value={studentName}
+                            onChange={(e) => setStudentName(e.target.value)}
+                            placeholder="আপনার সঠিক পূর্ণ নাম লিখুন"
+                            className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-medium focus:border-emerald-600 focus:outline-none font-bn"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 font-bn">
+                              ইমেইল (ঐচ্ছিক)
+                            </label>
+                            <input
+                              type="email"
+                              value={studentEmail}
+                              onChange={(e) => setStudentEmail(e.target.value)}
+                              placeholder="name@email.com"
+                              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-emerald-600 focus:outline-none font-en"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-bold text-slate-700 font-bn">
+                              জেলা / প্রতিষ্ঠান
+                            </label>
+                            <input
+                              type="text"
+                              value={studentDistrict}
+                              onChange={(e) => setStudentDistrict(e.target.value)}
+                              placeholder="যেমন: ঢাকা"
+                              className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-emerald-600 focus:outline-none font-bn"
+                            />
+                          </div>
+                        </div>
+                      </>
+                    )}
                   </>
                 )}
 
@@ -421,11 +486,10 @@ export function ExamEngine({
                         key={opt.val}
                         type="button"
                         onClick={() => setNegativeMark(opt.val)}
-                        className={`cursor-pointer rounded-xl border px-2.5 py-2.5 text-xs font-bold transition font-en ${
-                          negativeMark === opt.val
-                            ? 'border-rose-500 bg-rose-50 text-rose-700'
-                            : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                        }`}
+                        className={`cursor-pointer rounded-xl border px-2.5 py-2.5 text-xs font-bold transition font-en ${negativeMark === opt.val
+                          ? 'border-rose-500 bg-rose-50 text-rose-700'
+                          : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                          }`}
                       >
                         {opt.label}
                       </button>
@@ -441,11 +505,10 @@ export function ExamEngine({
                     <button
                       type="button"
                       onClick={() => setExamMode('exam')}
-                      className={`cursor-pointer rounded-xl border p-3 text-left transition ${
-                        examMode === 'exam'
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                          : 'border-slate-200 bg-white text-slate-700'
-                      }`}
+                      className={`cursor-pointer rounded-xl border p-3 text-left transition ${examMode === 'exam'
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+                        : 'border-slate-200 bg-white text-slate-700'
+                        }`}
                     >
                       <div className="text-xs font-bold font-bn">লাইভ এক্সাম মোড</div>
                       <div className="mt-0.5 text-[11px] text-slate-500 font-bn">
@@ -455,11 +518,10 @@ export function ExamEngine({
                     <button
                       type="button"
                       onClick={() => setExamMode('practice')}
-                      className={`cursor-pointer rounded-xl border p-3 text-left transition ${
-                        examMode === 'practice'
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                          : 'border-slate-200 bg-white text-slate-700'
-                      }`}
+                      className={`cursor-pointer rounded-xl border p-3 text-left transition ${examMode === 'practice'
+                        ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+                        : 'border-slate-200 bg-white text-slate-700'
+                        }`}
                     >
                       <div className="text-xs font-bold font-bn">প্র্যাকটিস মোড</div>
                       <div className="mt-0.5 text-[11px] text-slate-500 font-bn">
@@ -526,11 +588,10 @@ export function ExamEngine({
           <div className="flex items-center gap-3">
             {examMode === 'exam' && (
               <div
-                className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-extrabold font-en ${
-                  secondsLeft < 180
-                    ? 'bg-rose-100 text-rose-700 animate-pulse'
-                    : 'bg-emerald-50 text-emerald-800'
-                }`}
+                className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-sm font-extrabold font-en ${secondsLeft < 180
+                  ? 'bg-rose-100 text-rose-700 animate-pulse'
+                  : 'bg-emerald-50 text-emerald-800'
+                  }`}
               >
                 <Clock className="h-4 w-4" />
                 <span>{formatTime(secondsLeft)}</span>
@@ -555,11 +616,10 @@ export function ExamEngine({
                 </span>
                 <button
                   onClick={() => toggleFlag(currentIdx)}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition font-bn ${
-                    flagged[currentIdx]
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                  }`}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-bold transition font-bn ${flagged[currentIdx]
+                    ? 'bg-amber-100 text-amber-800'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
                 >
                   <Flag className="h-3.5 w-3.5" />
                   <span>{flagged[currentIdx] ? 'রিভিউ মার্ক করা' : 'রিভিউয়ের জন্য রাখুন'}</span>
@@ -594,11 +654,10 @@ export function ExamEngine({
                       className={`flex w-full cursor-pointer items-center gap-3.5 rounded-2xl border p-4 text-left transition font-bn ${styleClass}`}
                     >
                       <span
-                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
-                          isSelected
-                            ? 'bg-emerald-600 text-white'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${isSelected
+                          ? 'bg-emerald-600 text-white'
+                          : 'bg-slate-100 text-slate-700'
+                          }`}
                       >
                         {BN_LABELS[oIdx]}
                       </span>
@@ -686,9 +745,8 @@ export function ExamEngine({
                     <button
                       key={idx}
                       onClick={() => setCurrentIdx(idx)}
-                      className={`h-9 cursor-pointer rounded-lg text-xs font-en transition ${bg} ${
-                        isCurrent ? 'ring-2 ring-slate-900 ring-offset-1' : ''
-                      }`}
+                      className={`h-9 cursor-pointer rounded-lg text-xs font-en transition ${bg} ${isCurrent ? 'ring-2 ring-slate-900 ring-offset-1' : ''
+                        }`}
                     >
                       {idx + 1}
                     </button>
@@ -703,6 +761,36 @@ export function ExamEngine({
   }
 
   // 3. RESULT & REVIEW VIEW
+  if (!isResultPublished && role !== 'teacher') {
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6 lg:px-8">
+        <div className="rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+            <CheckCircle2 className="h-9 w-9" />
+          </div>
+          <h1 className="mt-4 text-2xl font-extrabold text-slate-900 font-bn">
+            আপনার পরীক্ষা সফলভাবে জমা হয়েছে!
+          </h1>
+          <p className="mt-2 text-sm text-slate-600 font-bn">
+            <strong>{selectedExam.title}</strong>-এ অংশগ্রহণ করার জন্য ধন্যবাদ,{' '}
+            <strong>{studentAccount?.studentName || studentName}</strong>।
+          </p>
+          <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs font-bold text-amber-900 font-bn">
+            ⏳ ফলাফল এখনো প্রকাশিত হয়নি। শিক্ষক/অ্যাডমিন রেজাল্ট পাবলিশ করলে আপনার ড্যাশবোর্ডে
+            প্রাপ্ত নম্বর ও সঠিক উত্তর দেখতে পাবেন।
+          </div>
+          <button
+            onClick={() => setStage('setup')}
+            className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white hover:bg-emerald-700 font-bn"
+          >
+            <RotateCcw className="h-4 w-4" />
+            <span>পরীক্ষা কেন্দ্রে ফিরে যান</span>
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const filteredReview = activeQuestions
     .map((q, idx) => ({ q, idx, userAns: answers[idx] }))
     .filter((item) => {
@@ -790,11 +878,10 @@ export function ExamEngine({
               <button
                 key={f.id}
                 onClick={() => setReviewFilter(f.id)}
-                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold font-bn ${
-                  reviewFilter === f.id
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
+                className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-bold font-bn ${reviewFilter === f.id
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
               >
                 {f.label}
               </button>
@@ -814,13 +901,12 @@ export function ExamEngine({
           return (
             <div
               key={idx}
-              className={`rounded-2xl border bg-white p-5 shadow-sm ${
-                isSkipped
-                  ? 'border-slate-200'
-                  : isCorrect
+              className={`rounded-2xl border bg-white p-5 shadow-sm ${isSkipped
+                ? 'border-slate-200'
+                : isCorrect
                   ? 'border-emerald-200'
                   : 'border-rose-200'
-              }`}
+                }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <h3 className="text-base font-bold text-slate-900 font-bn">

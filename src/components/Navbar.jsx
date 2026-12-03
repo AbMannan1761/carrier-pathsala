@@ -21,7 +21,7 @@ const BASE_NAV_ITEMS = [
   { id: 'courses', label: 'কোর্সসমূহ', icon: GraduationCap },
   { id: 'resources', label: 'স্টাডি নোটস', icon: BookOpen },
   { id: 'dashboard', label: 'ড্যাশবোর্ড', icon: LayoutDashboard },
-  { id: 'upload', label: 'প্রশ্ন আপলোড ও ফর্ম', icon: FileSpreadsheet, teacherOnly: true },
+  { id: 'upload', label: 'অ্যাডমিন প্যানেল', icon: FileSpreadsheet, teacherOnly: true },
 ];
 
 export function Navbar({

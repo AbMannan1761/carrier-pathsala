@@ -79,3 +79,43 @@ create policy "Allow public delete registrations" on public.examinee_registratio
 
 -- Add student_mobile column to exam_results for per-account tracking
 alter table public.exam_results add column if not exists student_mobile text default '';
+
+-- 5. Student Accounts (User ID / Mobile + Password)
+create table if not exists public.student_accounts (
+  user_id text primary key,
+  password text not null,
+  student_name text not null,
+  mobile text not null,
+  email text default '',
+  district text default '',
+  created_at timestamptz default now()
+);
+
+alter table public.student_accounts enable row level security;
+create policy "Allow public read student_accounts" on public.student_accounts for select using (true);
+create policy "Allow public insert student_accounts" on public.student_accounts for insert with check (true);
+
+-- 6. Authorized Teachers (Only added by Admin)
+create table if not exists public.teachers (
+  user_id text primary key,
+  password text not null,
+  name text not null,
+  created_at timestamptz default now()
+);
+
+alter table public.teachers enable row level security;
+create policy "Allow public read teachers" on public.teachers for select using (true);
+create policy "Allow public insert teachers" on public.teachers for insert with check (true);
+create policy "Allow public delete teachers" on public.teachers for delete using (true);
+
+-- 7. App Settings (e.g., result_published)
+create table if not exists public.app_settings (
+  key text primary key,
+  value text not null,
+  updated_at timestamptz default now()
+);
+
+alter table public.app_settings enable row level security;
+create policy "Allow public read app_settings" on public.app_settings for select using (true);
+create policy "Allow public insert app_settings" on public.app_settings for insert with check (true);
+create policy "Allow public update app_settings" on public.app_settings for update using (true);
