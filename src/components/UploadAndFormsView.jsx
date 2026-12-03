@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import {
   Award,
+  BookOpen,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Download,
   ExternalLink,
   FileText,
@@ -46,6 +49,7 @@ export function UploadAndFormsView({
   const [teacherUserId, setTeacherUserId] = useState('');
   const [teacherPassword, setTeacherPassword] = useState('');
   const [teacherMsg, setTeacherMsg] = useState('');
+  const [showTeacherGuide, setShowTeacherGuide] = useState(true);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('LGED / Job Prep');
   const [duration, setDuration] = useState(30);
@@ -151,7 +155,123 @@ export function UploadAndFormsView({
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-12 px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
+      {/* Teacher-Only Instructions Portal */}
+      <section className="overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-sm">
+        <button
+          type="button"
+          onClick={() => setShowTeacherGuide((prev) => !prev)}
+          className="flex w-full cursor-pointer items-center justify-between bg-gradient-to-r from-emerald-900 to-teal-800 px-6 py-4 text-left text-white transition hover:brightness-105"
+        >
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-amber-400/20 p-2 text-amber-300">
+              <BookOpen className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-extrabold sm:text-lg font-bn">
+                শিক্ষকদের জন্য নির্দেশনা পোর্টাল (শুধুমাত্র শিক্ষক ও অ্যাডমিনদের জন্য)
+              </h2>
+              <p className="text-xs text-emerald-100 font-bn">
+                রেজাল্ট দেখা, পাবলিশ করা, মেধাতালিকা ডাউনলোড ও প্রশ্ন আপলোডের সম্পূর্ণ গাইডলাইন
+              </p>
+            </div>
+          </div>
+          {showTeacherGuide ? (
+            <ChevronUp className="h-5 w-5 shrink-0 text-amber-300" />
+          ) : (
+            <ChevronDown className="h-5 w-5 shrink-0 text-amber-300" />
+          )}
+        </button>
+
+        {showTeacherGuide && (
+          <div className="grid gap-5 p-6 sm:grid-cols-2">
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 font-bn">
+              <h3 className="text-sm font-extrabold text-emerald-900">
+                ১. পরীক্ষার রেজাল্ট কীভাবে দেখবেন ও ডাউনলোড করবেন?
+              </h3>
+              <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 list-disc pl-4">
+                <li>
+                  একদম নিচের <strong>&ldquo;সম্মিলিত রেজাল্ট ও মেধাতালিকা (Merit List)&rdquo;</strong>{' '}
+                  সেকশনে যান।
+                </li>
+                <li>
+                  ড্রপডাউন থেকে নির্দিষ্ট পরীক্ষা (যেমন: <em>CAAB MODEL-1</em>) বেছে নিন।
+                </li>
+                <li>
+                  সেখানে <code>SL, Name, Department, Correct, Wrong, Score, Remarks (1st/2nd/3rd)</code>{' '}
+                  সাজানো থাকবে।
+                </li>
+                <li>
+                  <strong>&ldquo;রেজাল্ট / মেধাতালিকা CSV&rdquo;</strong> ক্লিক করে Excel ফাইল অথবা{' '}
+                  <strong>&ldquo;প্রিন্ট / PDF&rdquo;</strong> ক্লিক করে PDF সেভ করে গ্রুপে শেয়ার করুন।
+                </li>
+                <li className="text-rose-700 font-semibold">
+                  সতর্কতা: &ldquo;নিবন্ধিত পরীক্ষার্থীদের তালিকা&rdquo; শুধু নাম, মোবাইল ও ডিপার্টমেন্ট
+                  দেখার জন্য—ওখানে নম্বর থাকে না।
+                </li>
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-amber-100 bg-amber-50/50 p-4 font-bn">
+              <h3 className="text-sm font-extrabold text-amber-900">
+                ২. রেজাল্ট কীভাবে পাবলিশ ও নিয়ন্ত্রণ করবেন?
+              </h3>
+              <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 list-disc pl-4">
+                <li>
+                  পরীক্ষা শেষ করার সাথে সাথে শিক্ষার্থী শুধু তার <strong>নিজের নম্বর ও ভুল-সঠিক রিভিউ</strong>{' '}
+                  দেখতে পায়।
+                </li>
+                <li>
+                  কিন্তু <strong>সম্মিলিত মেধাতালিকা</strong> শিক্ষার্থীদের ড্যাশবোর্ডে লুকানো থাকে।
+                </li>
+                <li>
+                  নিচের <strong>&ldquo;রেজাল্ট পাবলিশ কন্ট্রোল&rdquo;</strong> বক্স থেকে{' '}
+                  <strong>&ldquo;সব শিক্ষার্থীর জন্য রেজাল্ট পাবলিশ করুন ✓&rdquo;</strong> বাটনে ক্লিক
+                  করলেই সকল শিক্ষার্থী তাদের ড্যাশবোর্ডে মেধাতালিকা দেখতে পাবে।
+                </li>
+                <li>প্রয়োজনে আবার <strong>&ldquo;আনপাবলিশ&rdquo;</strong> বাটনে ক্লিক করে হাইডও করা যাবে।</li>
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 font-bn">
+              <h3 className="text-sm font-extrabold text-slate-900">
+                ৩. নতুন প্রশ্নপত্র আপলোড ও সময় নিয়ম
+              </h3>
+              <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 list-disc pl-4">
+                <li>
+                  Word/Text থেকে প্রশ্ন কপি করে <strong>&ldquo;MCQ প্রশ্ন সেট তৈরি করুন&rdquo;</strong>{' '}
+                  বক্সে পেস্ট করুন (অথবা <code>.txt</code> / <code>.json</code> আপলোড করুন)।
+                </li>
+                <li>
+                  <strong>স্বয়ংক্রিয় সময়:</strong> যতটি প্রশ্ন আপলোড করবেন, তার অর্ধেক মিনিট
+                  (প্রতি মার্কে ০.৫ মিনিট—যেমন ৫০ প্রশ্নে ২৫ মিনিট) স্বয়ংক্রিয়ভাবে সেট হবে।
+                </li>
+                <li>
+                  চাইলে নিচের <strong>Google Form</strong> পোর্টালে যেকোনো ফর্মের লিংকও এম্বেড করতে পারবেন।
+                </li>
+              </ul>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 font-bn">
+              <h3 className="text-sm font-extrabold text-slate-900">
+                ৪. টিচার অ্যাড ও প্যানেল পরিচালনা
+              </h3>
+              <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700 list-disc pl-4">
+                <li>
+                  <strong>&ldquo;টিচার অ্যাড ও অ্যাক্সেস ম্যানেজমেন্ট&rdquo;</strong> থেকে নতুন শিক্ষকদের জন্য
+                  আলাদা User ID ও Password তৈরি করে দিতে পারবেন।
+                </li>
+                <li>অন্য কোনো সাধারণ শিক্ষার্থী বা বাইরের কেউ অ্যাডমিন প্যানেলে প্রবেশ করতে পারবে না।</li>
+                <li>
+                  প্রতিটি শিক্ষার্থী তার ১১ সংখ্যার মোবাইল নম্বর দিয়ে <strong>১ বারই</strong> প্রতিটি
+                  পরীক্ষায় অংশ নিতে পারবে।
+                </li>
+              </ul>
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Section 0: Result Publish Control & Authorized Teachers */}
       <section className="grid gap-6 lg:grid-cols-12">
         {/* Result Publish Control */}
