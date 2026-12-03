@@ -26,8 +26,20 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
           <div className="absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-amber-400 blur-3xl" />
         </div>
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
-          <div className="space-y-6 lg:col-span-7">
+        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+          <div className="mb-6 flex justify-end">
+            <a
+              href="./student-guide.html"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-400/15 px-4 py-2 text-xs font-bold text-amber-200 backdrop-blur-sm transition hover:bg-amber-400 hover:text-slate-950 font-bn"
+            >
+              <BookOpenCheck className="h-4 w-4" />
+              <span>পরীক্ষার্থীদের নির্দেশনা ↗</span>
+            </a>
+          </div>
+
+          <div className="max-w-3xl space-y-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-4 py-1.5 text-xs font-semibold text-emerald-100 backdrop-blur-sm font-bn">
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
               <span>Career Pathshala (ক্যারিয়ার পাঠশালা) — স্বপ্ন থেকে সাফল্যের পথে</span>
@@ -87,64 +99,6 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
                   CAAB ও ফ্রী পরীক্ষা
                 </div>
               </div>
-            </div>
-          </div>
-
-          {/* Right Side: Career Pathshala Overview Card (No specific exam) */}
-          <div className="lg:col-span-5 space-y-3">
-            <div className="flex justify-end">
-              <a
-                href="./student-guide.html"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-400/15 px-4 py-2 text-xs font-bold text-amber-200 backdrop-blur-sm transition hover:bg-amber-400 hover:text-slate-950 font-bn"
-              >
-                <BookOpenCheck className="h-4 w-4" />
-                <span>পরীক্ষার্থীদের নির্দেশনা ↗</span>
-              </a>
-            </div>
-
-            <div className="rounded-3xl border border-white/20 bg-white/95 p-6 text-slate-900 shadow-2xl backdrop-blur-md">
-              <div className="flex items-center justify-between">
-                <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 font-bn">
-                  ক্যারিয়ার পাঠশালা প্ল্যাটফর্ম
-                </span>
-                <span className="flex items-center gap-1 text-xs font-semibold text-emerald-700 font-bn">
-                  <CheckCircle2 className="h-4 w-4" />
-                  স্মার্ট OMR সিস্টেম
-                </span>
-              </div>
-
-              <h2 className="mt-4 text-xl font-bold text-slate-900 font-bn">
-                একটি প্ল্যাটফর্মেই সম্পূর্ণ প্রস্তুতি
-              </h2>
-              <p className="mt-1 text-sm text-slate-600 font-bn">
-                নিজের মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে একবার লগইন করেই সকল অনলাইন মডেল টেস্ট, কোর্স
-                এবং স্টাডি নোটসের সুবিধা নিন।
-              </p>
-
-              <ul className="mt-5 space-y-3 text-sm text-slate-700 font-bn">
-                <li className="flex items-center gap-2.5 rounded-xl bg-slate-50 p-3">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে ১-বার অ্যাকাউন্ট</span>
-                </li>
-                <li className="flex items-center gap-2.5 rounded-xl bg-slate-50 p-3">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>লাইভ টাইমার, রিভিউ মার্ক ও স্মার্ট OMR শিট</span>
-                </li>
-                <li className="flex items-center gap-2.5 rounded-xl bg-slate-50 p-3">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
-                  <span>ফলাফল প্রকাশের পর ড্যাশবোর্ডে স্কোর ও মেধাতালিকা</span>
-                </li>
-              </ul>
-
-              <a
-                href="#all-exams"
-                className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 font-bn"
-              >
-                <span>নিচের পরীক্ষাসমূহ দেখুন</span>
-                <ArrowRight className="h-4 w-4" />
-              </a>
             </div>
           </div>
         </div>
