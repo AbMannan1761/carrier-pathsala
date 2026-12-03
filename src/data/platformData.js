@@ -5,9 +5,9 @@ export const DEFAULT_EXAMS = [
   {
     id: 'caab-model-1',
     title: 'CAAB MODEL-1 (বাংলা ব্যাকরণ ও সাহিত্য)',
-    subtitle: 'CAAB ফ্রী অনলাইন মডেল টেস্ট • ৫০টি প্রশ্ন (রাত ৮টা – রাত ১২টা পর্যন্ত উন্মুক্ত)',
+    subtitle: 'CAAB ফ্রী অনলাইন মডেল টেস্ট • শনিবার, ৫ই ডিসেম্বর ২০২৬ (রাত ৮টা – রাত ১২টা)',
     category: 'CAAB',
-    examWindow: 'রাত ৮:০০ টা – রাত ১২:০০ টা',
+    examWindow: 'শনিবার, ৫ই ডিসেম্বর ২০২৬ • রাত ৮:০০ টা – রাত ১২:০০ টা',
     durationMinutes: 25,
     positiveMark: 1,
     negativeMark: 0,
