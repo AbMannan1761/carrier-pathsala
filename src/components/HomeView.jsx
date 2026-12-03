@@ -168,7 +168,7 @@ export function HomeView({ onStartExam, onNavigate }) {
                   CAAB অনলাইন ফ্রী মডেল পরীক্ষার রুটিন ২০২৬
                 </h2>
                 <p className="mt-1 text-xs text-emerald-100 sm:text-sm font-bn">
-                  নন-ডিপার্টমেন্ট (MCQ) • প্রতিটি পরীক্ষার সময়: রাত ৮টা • পূর্ণমান: ৫০
+                  নন-ডিপার্টমেন্ট (MCQ) • পরীক্ষা শুরু: রাত ৮টা, চলবে রাত ১২টা পর্যন্ত • পূর্ণমান: ৫০
                 </p>
               </div>
 

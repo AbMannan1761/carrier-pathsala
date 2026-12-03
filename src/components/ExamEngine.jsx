@@ -277,8 +277,13 @@ export function ExamEngine({ exams, initialExamId, onSaveResult, onRegisterExami
                     <span className="flex items-center gap-1">
                       <Clock className="h-3.5 w-3.5 text-emerald-600" /> {ex.durationMinutes} মিনিট
                     </span>
-                    <span className="flex items-center gap-1 text-rose-600">
-                      <ShieldAlert className="h-3.5 w-3.5" /> ডিফল্ট নেগেটিভ: -{ex.negativeMark}
+                    {ex.examWindow && (
+                      <span className="flex items-center gap-1 font-bold text-emerald-700">
+                        • সময়সূচি: {ex.examWindow}
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1 text-emerald-700">
+                      <ShieldAlert className="h-3.5 w-3.5" /> নেগেটিভ মার্ক: -{ex.negativeMark}
                     </span>
                   </div>
                 </button>
