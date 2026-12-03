@@ -59,6 +59,7 @@ export function UploadAndFormsView({
   const [activeEmbedUrl, setActiveEmbedUrl] = useState(googleForms[0]?.embedUrl || '');
 
   const parsedPreview = rawText.trim() ? parseMCQText(rawText, category) : [];
+  const autoDuration = parsedPreview.length > 0 ? parsedPreview.length * 0.5 : Number(duration) || 30;
 
   const handleFileUpload = (e) => {
     const file = e.target.files?.[0];
@@ -114,7 +115,7 @@ export function UploadAndFormsView({
       title: title.trim(),
       subtitle: `আপলোডকৃত মডেল টেস্ট • ${parsedPreview.length}টি প্রশ্ন`,
       category,
-      durationMinutes: Number(duration) || 30,
+      durationMinutes: autoDuration,
       positiveMark: 1,
       negativeMark: Number(negativeMark),
       questions: parsedPreview,

@@ -261,7 +261,9 @@ export function ExamEngine({
     if (shuffleQuestions) {
       qList.sort(() => Math.random() - 0.5);
     }
-    const durationSecs = (selectedExam.durationMinutes || 45) * 60;
+    const durationSecs = Math.round(
+      (selectedExam.durationMinutes || selectedExam.questions.length * 0.5) * 60
+    );
     const targetEnd = Date.now() + durationSecs * 1000;
     setActiveQuestions(qList);
     setCurrentIdx(0);
