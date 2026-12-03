@@ -6,6 +6,7 @@ import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
 import { Navbar } from './components/Navbar';
 import { ResourcesView } from './components/ResourcesView';
+import { StudentAuthModal } from './components/StudentAuthModal';
 import { TeacherLoginModal } from './components/TeacherLoginModal';
 import { UploadAndFormsView } from './components/UploadAndFormsView';
 import { DEFAULT_EXAMS } from './data/platformData';
@@ -19,6 +20,15 @@ export default function App() {
     () => localStorage.getItem('cp_teacher_pin') || '2026'
   );
   const [loginModalOpen, setLoginModalOpen] = useState(false);
+  const [studentModalOpen, setStudentModalOpen] = useState(false);
+  const [studentAccount, setStudentAccount] = useState(() => {
+    try {
+      const saved = localStorage.getItem('cp_student_account');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
 
   const [customExams, setCustomExams] = useState(() => {
     try {
@@ -99,6 +109,7 @@ export default function App() {
             examId: r.exam_id,
             examTitle: r.exam_title,
             studentName: r.student_name,
+            studentMobile: r.student_mobile || '',
             totalQuestions: r.total_questions,
             correct: r.correct,
             wrong: r.wrong,
@@ -172,6 +183,14 @@ export default function App() {
     localStorage.setItem('cp_registrations', JSON.stringify(registrations));
   }, [registrations]);
 
+  useEffect(() => {
+    if (studentAccount) {
+      localStorage.setItem('cp_student_account', JSON.stringify(studentAccount));
+    } else {
+      localStorage.removeItem('cp_student_account');
+    }
+  }, [studentAccount]);
+
   const allExams = [...DEFAULT_EXAMS, ...customExams];
 
   const handleStartExam = (examId) => {
@@ -198,7 +217,7 @@ export default function App() {
   const handleSaveResult = async (result) => {
     setExamHistory((prev) => [result, ...prev]);
     if (isSupabaseConfigured && supabase) {
-      await supabase.from('exam_results').insert({
+      const basePayload = {
         exam_id: result.examId,
         exam_title: result.examTitle,
         student_name: result.studentName,
@@ -212,7 +231,49 @@ export default function App() {
         total_possible: result.totalPossible,
         accuracy: result.accuracy,
         time_spent_seconds: result.timeSpentSeconds,
-      });
+      };
+      const { error } = await supabase
+        .from('exam_results')
+        .insert({ ...basePayload, student_mobile: result.studentMobile || '' });
+      if (error) {
+        await supabase.from('exam_results').insert(basePayload);
+      }
+    }
+  };
+
+  const handleLoginStudent = async (account, examObj) => {
+    const cleanAccount = {
+      studentName: account.studentName,
+      mobile: account.mobile,
+      email: account.email || '',
+      district: account.district || '',
+    };
+    setStudentAccount(cleanAccount);
+
+    // Only register once per unique mobile number
+    const alreadyExists = registrations.some((r) => r.mobile === cleanAccount.mobile);
+    if (!alreadyExists) {
+      const reg = {
+        id: Date.now(),
+        examId: examObj?.id || 'account-signup',
+        examTitle: examObj?.title || 'অ্যাকাউন্ট নিবন্ধন',
+        studentName: cleanAccount.studentName,
+        mobile: cleanAccount.mobile,
+        email: cleanAccount.email,
+        district: cleanAccount.district,
+        date: new Date().toLocaleString('bn-BD'),
+      };
+      setRegistrations((prev) => [reg, ...prev]);
+      if (isSupabaseConfigured && supabase) {
+        await supabase.from('examinee_registrations').insert({
+          exam_id: reg.examId,
+          exam_title: reg.examTitle,
+          student_name: reg.studentName,
+          mobile: reg.mobile,
+          email: reg.email,
+          district: reg.district,
+        });
+      }
     }
   };
 
@@ -309,6 +370,8 @@ export default function App() {
         role={role}
         onOpenTeacherLogin={() => setLoginModalOpen(true)}
         onLogoutTeacher={handleLogoutTeacher}
+        studentAccount={studentAccount}
+        onOpenStudentLogin={() => setStudentModalOpen(true)}
       />
 
       <main className="flex-1">
@@ -320,7 +383,9 @@ export default function App() {
             exams={allExams}
             initialExamId={selectedExamId}
             onSaveResult={handleSaveResult}
-            onRegisterExaminee={handleRegisterExaminee}
+            studentAccount={studentAccount}
+            onLoginStudent={handleLoginStudent}
+            registrations={registrations}
           />
         )}
         {activeTab === 'courses' && (
@@ -354,6 +419,9 @@ export default function App() {
             onClearHistory={handleClearHistory}
             onStartExam={handleStartExam}
             onNavigate={handleNavigate}
+            studentAccount={studentAccount}
+            onOpenStudentLogin={() => setStudentModalOpen(true)}
+            onLogoutStudent={() => setStudentAccount(null)}
           />
         )}
       </main>
@@ -365,6 +433,13 @@ export default function App() {
         onClose={() => setLoginModalOpen(false)}
         onLogin={handleTeacherLogin}
         currentPin={teacherPin}
+      />
+
+      <StudentAuthModal
+        isOpen={studentModalOpen}
+        onClose={() => setStudentModalOpen(false)}
+        onLoginStudent={(acc) => handleLoginStudent(acc, null)}
+        existingRegistrations={registrations}
       />
     </div>
   );

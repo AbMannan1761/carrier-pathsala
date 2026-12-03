@@ -76,3 +76,6 @@ alter table public.examinee_registrations enable row level security;
 create policy "Allow public read registrations" on public.examinee_registrations for select using (true);
 create policy "Allow public insert registrations" on public.examinee_registrations for insert with check (true);
 create policy "Allow public delete registrations" on public.examinee_registrations for delete using (true);
+
+-- Add student_mobile column to exam_results for per-account tracking
+alter table public.exam_results add column if not exists student_mobile text default '';

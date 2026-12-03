@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   ShieldCheck,
+  User,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -31,6 +32,8 @@ export function Navbar({
   role,
   onOpenTeacherLogin,
   onLogoutTeacher,
+  studentAccount,
+  onOpenStudentLogin,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -121,17 +124,18 @@ export function Navbar({
           ) : (
             <div className="flex items-center gap-2">
               <button
-                onClick={onOpenTeacherLogin}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 font-bn"
+                onClick={studentAccount ? () => handleNav('dashboard') : onOpenStudentLogin}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50 font-bn whitespace-nowrap"
               >
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span>শিক্ষক / পরীক্ষক লগইন</span>
+                <User className="h-3.5 w-3.5 text-emerald-600" />
+                <span>{studentAccount ? studentAccount.studentName : 'শিক্ষার্থী লগইন'}</span>
               </button>
               <button
-                onClick={() => handleNav('exam')}
-                className="cursor-pointer rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-900 shadow-sm transition hover:bg-amber-300 font-bn"
+                onClick={onOpenTeacherLogin}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 font-bn whitespace-nowrap"
               >
-                লাইভ পরীক্ষা দিন
+                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                <span>শিক্ষক লগইন</span>
               </button>
             </div>
           )}
@@ -191,15 +195,28 @@ export function Navbar({
                 <LogOut className="h-4 w-4" /> পরীক্ষক লগআউট (শিক্ষার্থী মোড)
               </button>
             ) : (
-              <button
-                onClick={() => {
-                  onOpenTeacherLogin();
-                  setMobileOpen(false);
-                }}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700 font-bn"
-              >
-                <ShieldCheck className="h-4 w-4 text-emerald-600" /> শিক্ষক / পরীক্ষক লগইন
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  onClick={() => {
+                    if (studentAccount) handleNav('dashboard');
+                    else onOpenStudentLogin();
+                    setMobileOpen(false);
+                  }}
+                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 text-xs font-bold text-white font-bn"
+                >
+                  <User className="h-4 w-4" />
+                  <span>{studentAccount ? studentAccount.studentName : 'শিক্ষার্থী লগইন'}</span>
+                </button>
+                <button
+                  onClick={() => {
+                    onOpenTeacherLogin();
+                    setMobileOpen(false);
+                  }}
+                  className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 text-xs font-bold text-slate-700 font-bn"
+                >
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" /> শিক্ষক লগইন
+                </button>
+              </div>
             )}
           </div>
         </div>
