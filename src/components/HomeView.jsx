@@ -26,20 +26,8 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
           <div className="absolute -bottom-24 right-0 h-96 w-96 rounded-full bg-amber-400 blur-3xl" />
         </div>
 
-        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-          <div className="mb-6 flex justify-end">
-            <a
-              href="./student-guide.html"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl border border-amber-300/40 bg-amber-400/15 px-4 py-2 text-xs font-bold text-amber-200 backdrop-blur-sm transition hover:bg-amber-400 hover:text-slate-950 font-bn"
-            >
-              <BookOpenCheck className="h-4 w-4" />
-              <span>পরীক্ষার্থীদের নির্দেশনা ↗</span>
-            </a>
-          </div>
-
-          <div className="max-w-3xl space-y-6">
+        <div className="relative mx-auto max-w-5xl px-4 py-10 text-center sm:px-6 lg:px-8 lg:py-12">
+          <div className="mx-auto max-w-3xl space-y-5">
             <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-4 py-1.5 text-xs font-semibold text-emerald-100 backdrop-blur-sm font-bn">
               <Sparkles className="h-3.5 w-3.5 text-amber-300" />
               <span>Career Pathshala (ক্যারিয়ার পাঠশালা) — স্বপ্ন থেকে সাফল্যের পথে</span>
@@ -50,13 +38,13 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
               <span className="text-amber-300">স্মার্ট ডিজিটাল পাঠশালা</span>
             </h1>
 
-            <p className="max-w-2xl text-base leading-relaxed text-emerald-100/90 sm:text-lg font-bn">
+            <p className="mx-auto max-w-2xl text-base leading-relaxed text-emerald-100/90 sm:text-lg font-bn">
               CAAB, LGED, BCS, প্রাইমারি শিক্ষক, ব্যাংক জব এবং NTRCA-এর পূর্ণাঙ্গ অনলাইন মডেল
               টেস্ট, বিষয়ভিত্তিক কোর্স, স্টাডি নোটস এবং তাৎক্ষণিক ফলাফল ও মেধাতালিকা—সবকিছু এখন
               একই প্ল্যাটফর্মে।
             </p>
 
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="flex flex-col justify-center gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
               <a
                 href="#all-exams"
                 className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/25 transition hover:bg-amber-300 sm:w-auto sm:text-base font-bn"
@@ -74,7 +62,7 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
               </button>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 border-t border-white/15 pt-6 sm:max-w-lg sm:gap-4">
+            <div className="mx-auto grid max-w-lg grid-cols-3 gap-3 border-t border-white/15 pt-5 sm:gap-4">
               <div>
                 <div className="text-lg font-extrabold text-amber-300 sm:text-2xl font-en">
                   12,500+
