@@ -602,6 +602,26 @@ export default function App() {
         onLoginStudent={(acc) => handleLoginStudent(acc, null)}
         studentAccounts={studentAccounts}
       />
+
+      {/* Floating WhatsApp Live Chat Button */}
+      <a
+        href="https://wa.me/8801577777195?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE%2C%20Career%20Pathshala%20%E0%A6%A5%E0%A7%87%E0%A6%95%E0%A7%87%20%E0%A6%AF%E0%A7%8B%E0%A6%97%E0%A6%BE%E0%A6%AF%E0%A7%8B%E0%A6%97%20%E0%A6%95%E0%A6%B0%E0%A6%9B%E0%A6%BF%E0%A5%A4"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="WhatsApp Live Chat"
+        title="লাইভ চ্যাট (WhatsApp: 01577777195)"
+        className="group fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-full bg-[#25D366] p-3.5 text-white shadow-xl shadow-emerald-900/25 transition-all hover:scale-105 hover:bg-[#1ebe5d] sm:px-4 sm:py-3"
+      >
+        <svg
+          viewBox="0 0 32 32"
+          fill="currentColor"
+          className="h-7 w-7 shrink-0"
+          aria-hidden="true"
+        >
+          <path d="M16.004 2.667C8.64 2.667 2.671 8.636 2.671 16c0 2.349.615 4.642 1.784 6.663L2.667 29.333l6.835-1.792A13.28 13.28 0 0016.004 29.333c7.363 0 13.333-5.969 13.333-13.333S23.367 2.667 16.004 2.667zm7.768 18.88c-.324.913-1.903 1.744-2.642 1.855-.676.101-1.531.143-2.47-.155-.57-.181-1.302-.423-2.238-.828-3.937-1.701-6.508-5.676-6.704-5.939-.197-.263-1.602-2.132-1.602-4.067 0-1.935 1.013-2.885 1.373-3.279.36-.394.786-.492 1.048-.492.262 0 .524.003.753.014.242.012.566-.092.885.675.324.786 1.102 2.719 1.199 2.916.098.197.164.426.033.688-.131.262-.197.426-.394.656-.197.23-.414.514-.591.69-.197.197-.402.411-.173.805.23.394 1.021 1.685 2.192 2.729 1.505 1.342 2.774 1.758 3.168 1.955.394.197.623.164.853-.098.23-.262.984-1.148 1.246-1.542.262-.394.524-.328.885-.197.36.131 2.295 1.082 2.689 1.279.394.197.656.295.754.459.098.164.098.951-.226 1.864z" />
+        </svg>
+        <span className="hidden text-xs font-extrabold sm:inline font-bn">লাইভ চ্যাট</span>
+      </a>
     </div>
   );
 }

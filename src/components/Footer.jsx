@@ -52,7 +52,16 @@ export function Footer({ onNavigate }) {
         <div>
           <h4 className="text-sm font-bold text-white font-bn">যোগাযোগ ও সাপোর্ট</h4>
           <ul className="mt-3 space-y-2 text-sm text-slate-400 font-en">
-            <li>WhatsApp: 01577777195</li>
+            <li>
+              <a
+                href="https://wa.me/8801577777195"
+                target="_blank"
+                rel="noreferrer"
+                className="text-emerald-400 hover:text-amber-300 font-bold"
+              >
+                WhatsApp: 01577777195 ↗
+              </a>
+            </li>
             <li>support@careerpathshala.com</li>
             <li>Dhaka, Bangladesh</li>
             <li className="text-emerald-400 font-bn">২৪/৭ অনলাইন পরীক্ষা সুবিধা</li>
