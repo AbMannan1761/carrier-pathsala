@@ -15,7 +15,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
-import { parseMCQText } from '../utils/questionParser';
+import { extractTextFromDocx, parseMCQText } from '../utils/questionParser';
 
 const SAMPLE_PASTE = `1. বাংলাদেশের জাতীয় সংগীতের রচয়িতা কে?
 ক. কাজী নজরুল ইসলাম
@@ -65,9 +65,31 @@ export function UploadAndFormsView({
   const parsedPreview = rawText.trim() ? parseMCQText(rawText, category) : [];
   const autoDuration = parsedPreview.length > 0 ? parsedPreview.length * 0.5 : Number(duration) || 30;
 
-  const handleFileUpload = (e) => {
+  const handleFileUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    if (file.name.toLowerCase().endsWith('.docx')) {
+      try {
+        const buffer = await file.arrayBuffer();
+        const extracted = await extractTextFromDocx(buffer);
+        setRawText(extracted);
+        if (!title.trim()) {
+          setTitle(file.name.replace(/\.docx$/i, ''));
+        }
+        setStatusMsg({
+          type: 'success',
+          text: `"${file.name}" থেকে প্রশ্নপত্র লোড হয়েছে! নিচে যাচাই করে পাবলিশ করুন।`,
+        });
+      } catch {
+        setStatusMsg({
+          type: 'error',
+          text: 'MS Word (.docx) ফাইলটি পড়া যায়নি। অনুগ্রহ করে ফরম্যাট যাচাই করুন বা কপি-পেস্ট করুন।',
+        });
+      }
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (ev) => {
       const content = ev.target?.result;
@@ -81,7 +103,7 @@ export function UploadAndFormsView({
               title: title.trim() || file.name.replace('.json', ''),
               subtitle: `JSON থেকে আপলোডকৃত • ${json.length}টি প্রশ্ন`,
               category,
-              durationMinutes: Number(duration) || 30,
+              durationMinutes: json.length * 0.5,
               positiveMark: 1,
               negativeMark: Number(negativeMark),
               questions: json,
@@ -494,13 +516,13 @@ export function UploadAndFormsView({
             <div>
               <div className="flex items-center justify-between">
                 <label className="block text-xs font-bold text-slate-700 font-bn">
-                  প্রশ্ন পেস্ট করুন অথবা .txt / .json ফাইল আপলোড করুন
+                  প্রশ্ন পেস্ট করুন অথবা .docx (MS Word) / .txt / .json ফাইল আপলোড করুন
                 </label>
                 <label className="cursor-pointer text-xs font-bold text-emerald-700 hover:underline font-bn">
                   <span>ফাইল নির্বাচন করুন</span>
                   <input
                     type="file"
-                    accept=".txt,.json"
+                    accept=".docx,.txt,.json"
                     onChange={handleFileUpload}
                     className="hidden"
                   />

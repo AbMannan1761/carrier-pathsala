@@ -1,3 +1,5 @@
+import JSZip from 'jszip';
+
 const OPTION_MAP = {
   'ক': 0,
   'খ': 1,
@@ -13,14 +15,55 @@ const OPTION_MAP = {
   d: 3,
 };
 
+const BN_DIGITS = {
+  '০': '0',
+  '১': '1',
+  '২': '2',
+  '৩': '3',
+  '৪': '4',
+  '৫': '5',
+  '৬': '6',
+  '৭': '7',
+  '৮': '8',
+  '৯': '9',
+};
+
+function toEnglishDigits(str) {
+  return (str || '').replace(/[০-৯]/g, (d) => BN_DIGITS[d] || d);
+}
+
+/**
+ * Extracts plain text paragraphs from an MS Word (.docx) ArrayBuffer in-browser.
+ */
+export async function extractTextFromDocx(arrayBuffer) {
+  const zip = await JSZip.loadAsync(arrayBuffer);
+  const docXmlFile = zip.file('word/document.xml');
+  if (!docXmlFile) {
+    throw new Error('বৈধ .docx ফাইল নয়।');
+  }
+  const xmlText = await docXmlFile.async('string');
+  const parser = new DOMParser();
+  const xmlDoc = parser.parseFromString(xmlText, 'application/xml');
+  const paragraphs = xmlDoc.getElementsByTagName('w:p');
+  const lines = [];
+  for (let i = 0; i < paragraphs.length; i++) {
+    const texts = paragraphs[i].getElementsByTagName('w:t');
+    let line = '';
+    for (let j = 0; j < texts.length; j++) {
+      line += texts[j].textContent || '';
+    }
+    if (line.trim()) {
+      lines.push(line.trim());
+    }
+  }
+  return lines.join('\n');
+}
+
 /**
  * Parses Bengali or English MCQ text formatted like:
- * 1. Question text
- * ক. Option 1 (or ক) Option 1 or A. Option 1)
- * খ. Option 2
- * গ. Option 3
- * ঘ. Option 4
- * সঠিক উত্তর: খ. Option 2 | ব্যাখ্যা: Optional explanation
+ * 1. / ১. / ১। Question text
+ * ক. / ক) / (ক) / A. Option 1
+ * সঠিক উত্তর: খ / সঠিক উত্তরঃ (খ) / উত্তর: খ | ব্যাখ্যা: Optional explanation
  */
 export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
   const lines = rawText
@@ -32,13 +75,13 @@ export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
   let current = null;
 
   for (const line of lines) {
-    const qMatch = line.match(/^(\d+)[.)]\s*(.+)$/);
+    const qMatch = line.match(/^([0-9০-৯]+)[.)।]\s*(.+)$/);
     if (qMatch) {
       if (current && current.options.length >= 2 && current.correctIndex >= 0) {
         questions.push(current);
       }
       current = {
-        id: Number(qMatch[1]) || questions.length + 1,
+        id: Number(toEnglishDigits(qMatch[1])) || questions.length + 1,
         question: qMatch[2].trim(),
         options: [],
         correctIndex: -1,
@@ -48,20 +91,22 @@ export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
       continue;
     }
 
-    const optMatch = line.match(/^([কখগঘABCDabcd])[.)]\s*(.+)$/);
+    const optMatch = line.match(/^\(?([কখগঘABCDabcd])[.)]\s*(.+)$/);
     if (optMatch && current) {
       current.options.push(optMatch[2].trim());
       continue;
     }
 
-    const ansMatch = line.match(/^(?:সঠিক\s*)?(?:উত্তর|Answer)\s*[:：]\s*([কখগঘABCDabcd])[.)]?\s*(.*)$/i);
+    const ansMatch = line.match(
+      /^(?:সঠিক\s*)?(?:উত্তর|Answer)\s*[:：ঃ]\s*\(?([কখগঘABCDabcd])[.)]?\s*(.*)$/i
+    );
     if (ansMatch && current) {
       const key = ansMatch[1];
       if (key in OPTION_MAP) {
         current.correctIndex = OPTION_MAP[key];
       }
       const rest = ansMatch[2] || '';
-      const expParts = rest.split(/ব্যাখ্যা\s*[:：]|Explanation\s*[:：]/i);
+      const expParts = rest.split(/ব্যাখ্যা\s*[:：ঃ]|Explanation\s*[:：]/i);
       if (expParts.length > 1) {
         current.explanation = expParts[1].trim();
       }
@@ -77,7 +122,17 @@ export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
 }
 
 export function exportExamToCSV(exam) {
-  const headers = ['ID', 'Category', 'Question', 'Option A (ক)', 'Option B (খ)', 'Option C (গ)', 'Option D (ঘ)', 'Correct Option', 'Explanation'];
+  const headers = [
+    'ID',
+    'Category',
+    'Question',
+    'Option A (ক)',
+    'Option B (খ)',
+    'Option C (গ)',
+    'Option D (ঘ)',
+    'Correct Option',
+    'Explanation',
+  ];
   const bnLetters = ['ক', 'খ', 'গ', 'ঘ'];
   const rows = exam.questions.map((q) => [
     q.id,
