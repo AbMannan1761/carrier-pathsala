@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { FloatingAdPoster } from './components/FloatingAdPoster';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
 import { Navbar } from './components/Navbar';
@@ -602,6 +603,9 @@ export default function App() {
         onLoginStudent={(acc) => handleLoginStudent(acc, null)}
         studentAccounts={studentAccounts}
       />
+
+      {/* Floating 3D Animated Ad Poster */}
+      <FloatingAdPoster />
 
       {/* Floating WhatsApp Live Chat Button */}
       <a
