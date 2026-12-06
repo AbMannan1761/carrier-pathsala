@@ -49,7 +49,7 @@ export function UploadAndFormsView({
   const [teacherUserId, setTeacherUserId] = useState('');
   const [teacherPassword, setTeacherPassword] = useState('');
   const [teacherMsg, setTeacherMsg] = useState('');
-  const [showTeacherGuide, setShowTeacherGuide] = useState(true);
+  const [showTeacherGuide, setShowTeacherGuide] = useState(false);
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('LGED / Job Prep');
   const [duration, setDuration] = useState(30);
@@ -155,36 +155,31 @@ export function UploadAndFormsView({
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-4 py-10 sm:px-6 lg:px-8">
-      {/* Teacher-Only Instructions Portal */}
-      <section className="overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-sm">
-        <button
-          type="button"
-          onClick={() => setShowTeacherGuide((prev) => !prev)}
-          className="flex w-full cursor-pointer items-center justify-between bg-gradient-to-r from-emerald-900 to-teal-800 px-6 py-4 text-left text-white transition hover:brightness-105"
-        >
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-amber-400/20 p-2 text-amber-300">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-extrabold sm:text-lg font-bn">
-                শিক্ষকদের জন্য নির্দেশনা পোর্টাল (শুধুমাত্র শিক্ষক ও অ্যাডমিনদের জন্য)
-              </h2>
-              <p className="text-xs text-emerald-100 font-bn">
-                রেজাল্ট দেখা, পাবলিশ করা, মেধাতালিকা ডাউনলোড ও প্রশ্ন আপলোডের সম্পূর্ণ গাইডলাইন
-              </p>
-            </div>
-          </div>
-          {showTeacherGuide ? (
-            <ChevronUp className="h-5 w-5 shrink-0 text-amber-300" />
-          ) : (
-            <ChevronDown className="h-5 w-5 shrink-0 text-amber-300" />
-          )}
-        </button>
+    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+      {/* Compact Smart Toggle for Teacher-Only Instructions Portal */}
+      <section>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setShowTeacherGuide((prev) => !prev)}
+            className={`inline-flex cursor-pointer items-center gap-2 rounded-xl border px-4 py-2 text-xs font-bold shadow-sm transition font-bn ${
+              showTeacherGuide
+                ? 'border-emerald-700 bg-emerald-700 text-white'
+                : 'border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100'
+            }`}
+          >
+            <BookOpen className="h-4 w-4" />
+            <span>শিক্ষকদের জন্য নির্দেশনা</span>
+            {showTeacherGuide ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </button>
+        </div>
 
         {showTeacherGuide && (
-          <div className="grid gap-5 p-6 sm:grid-cols-2">
+          <div className="mt-4 grid gap-4 rounded-3xl border border-emerald-200 bg-white p-5 shadow-sm sm:grid-cols-2">
             <div className="rounded-2xl border border-emerald-100 bg-emerald-50/50 p-4 font-bn">
               <h3 className="text-sm font-extrabold text-emerald-900">
                 ১. পরীক্ষার রেজাল্ট কীভাবে দেখবেন ও ডাউনলোড করবেন?

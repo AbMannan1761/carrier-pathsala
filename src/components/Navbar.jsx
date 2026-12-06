@@ -21,7 +21,7 @@ const BASE_NAV_ITEMS = [
   { id: 'courses', label: 'কোর্সসমূহ', icon: GraduationCap },
   { id: 'resources', label: 'স্টাডি নোটস', icon: BookOpen },
   { id: 'dashboard', label: 'ড্যাশবোর্ড', icon: LayoutDashboard },
-  { id: 'upload', label: 'অ্যাডমিন প্যানেল', icon: FileSpreadsheet, teacherOnly: true },
+  { id: 'upload', label: 'অ্যাডমিন', icon: FileSpreadsheet, teacherOnly: true },
 ];
 
 export function Navbar({
@@ -109,18 +109,13 @@ export function Navbar({
             <span>নির্দেশনা</span>
           </a>
           {role === 'teacher' ? (
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-100 px-3 py-1.5 text-xs font-bold text-emerald-800 font-bn">
-                <UserCheck className="h-3.5 w-3.5" /> পরীক্ষক মোড
-              </span>
-              <button
-                onClick={onLogoutTeacher}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 hover:bg-rose-50 hover:text-rose-700 font-bn"
-                title="শিক্ষার্থী মোডে ফিরুন"
-              >
-                <LogOut className="h-3.5 w-3.5" /> লগআউট
-              </button>
-            </div>
+            <button
+              onClick={onLogoutTeacher}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 font-bn whitespace-nowrap"
+              title="লগআউট"
+            >
+              <LogOut className="h-3.5 w-3.5" /> লগআউট
+            </button>
           ) : (
             <div className="flex items-center gap-2">
               <button
