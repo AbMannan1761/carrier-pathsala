@@ -115,18 +115,33 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured || !supabase) return;
 
+    async function fetchAllRows(table, orderCol = 'created_at') {
+      const pageSize = 1000;
+      let all = [];
+      let from = 0;
+      while (true) {
+        const q = supabase
+          .from(table)
+          .select('*')
+          .range(from, from + pageSize - 1);
+        const { data, error } = orderCol ? await q.order(orderCol, { ascending: false }) : await q;
+        if (error) return { data: null, error };
+        if (!data || data.length === 0) break;
+        all = all.concat(data);
+        if (data.length < pageSize) break;
+        from += pageSize;
+      }
+      return { data: all, error: null };
+    }
+
     async function loadCloudData() {
       const [examsRes, resultsRes, formsRes, regRes, studRes, teachRes, settingsRes] =
         await Promise.all([
           supabase.from('exams').select('*').order('created_at', { ascending: false }),
-          supabase.from('exam_results').select('*').order('created_at', { ascending: false }).limit(50),
+          fetchAllRows('exam_results', 'created_at'),
           supabase.from('google_forms').select('*').order('created_at', { ascending: false }),
-          supabase
-            .from('examinee_registrations')
-            .select('*')
-            .order('created_at', { ascending: false })
-            .limit(100),
-          supabase.from('student_accounts').select('*'),
+          fetchAllRows('examinee_registrations', 'created_at'),
+          fetchAllRows('student_accounts', null),
           supabase.from('teachers').select('*'),
           supabase.from('app_settings').select('*').eq('key', 'result_published'),
         ]);
