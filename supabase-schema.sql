@@ -489,7 +489,7 @@ begin
 end;
 $$;
 
--- 5. Student Login
+-- 5. Student Login (supports Gmail/Email or Mobile as User ID + Password)
 create or replace function public.cp_login_student(
   p_mobile text,
   p_password text
@@ -500,18 +500,22 @@ security definer
 set search_path = public, extensions, private
 as $$
 declare
-  v_mobile text := regexp_replace(trim(coalesce(p_mobile, '')), '^88|\s|-|\+', '', 'g');
+  v_raw text := trim(coalesce(p_mobile, ''));
+  v_email text := lower(v_raw);
+  v_mobile text := regexp_replace(v_raw, '^88|\s|-|\+', '', 'g');
   v_pwd text := trim(coalesce(p_password, ''));
   v_acc public.student_accounts;
   v_token text;
 begin
   select * into v_acc
   from public.student_accounts
-  where user_id = v_mobile or mobile = v_mobile
+  where (v_email <> '' and lower(trim(coalesce(email, ''))) = v_email)
+     or user_id = v_mobile
+     or mobile = v_mobile
   limit 1;
 
   if not found then
-    raise exception 'ACCOUNT_NOT_FOUND: এই মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন অ্যাকাউন্ট তৈরি করুন।';
+    raise exception 'ACCOUNT_NOT_FOUND: এই জিমেইল বা মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন অ্যাকাউন্ট তৈরি করুন।';
   end if;
 
   if not private.verify_password(v_pwd, v_acc.password) then

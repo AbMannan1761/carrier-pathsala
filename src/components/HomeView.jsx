@@ -30,7 +30,7 @@ function useCountUp(target, durationMs = 1400) {
       setValue(0);
       return;
     }
-    const start = 1;
+    const start = 0;
     const startTime = performance.now();
     let rafId = 0;
 

@@ -504,10 +504,11 @@ export async function registerStudent({
   return session;
 }
 
-export async function loginStudent({ mobile, password }) {
+export async function loginStudent({ identifier, mobile, password }) {
+  const rawId = (identifier || mobile || '').trim();
   if (isSupabaseConfigured && supabase) {
     const { data, error } = await supabase.rpc('cp_login_student', {
-      p_mobile: mobile,
+      p_mobile: rawId,
       p_password: password,
     });
     if (error) throw new Error(cleanRpcError(error));
@@ -525,13 +526,19 @@ export async function loginStudent({ mobile, password }) {
   }
 
   const students = readJson(LOCAL_KEYS.students, []);
-  const matched = students.find((s) => s.userId === mobile || s.mobile === mobile);
+  const normEmail = rawId.toLowerCase();
+  const matched = students.find(
+    (s) =>
+      (s.email || '').trim().toLowerCase() === normEmail ||
+      s.userId === rawId ||
+      s.mobile === rawId
+  );
   if (!matched) {
-    throw new Error('এই মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন অ্যাকাউন্ট তৈরি করুন।');
+    throw new Error('এই জিমেইল বা মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন অ্যাকাউন্ট তৈরি করুন।');
   }
-  const hashed = await hashLocalPassword(password, mobile);
+  const hashed = await hashLocalPassword(password, matched.mobile || matched.userId);
   if (matched.passwordHash !== hashed) {
-    throw new Error('পাসওয়ার্ড ভুল হয়েছে! সঠিক পাসওয়ার্ড দিন।');
+    throw new Error('পাসওয়ার্ড ভুল হয়েছে! সঠিক পাসওয়ার্ড দিন অথবা OTP দিয়ে লগইন করুন।');
   }
   const session = {
     userId: matched.userId,
