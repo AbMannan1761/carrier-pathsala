@@ -1,19 +1,65 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Award,
   BookOpenCheck,
+  Check,
   ClipboardCheck,
   Clock,
   FileSpreadsheet,
   GraduationCap,
+  Share2,
   Sparkles,
   TrendingUp,
   Users,
 } from 'lucide-react';
 import { COURSES } from '../data/platformData';
+import { buildShareableExamUrl, copyTextToClipboard } from '../utils/router';
+import { formatCountdownCompact, getExamScheduleStatus } from './exam/examUtils';
 
 export function HomeView({ exams = [], onStartExam, onNavigate }) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const getScheduleBadge = (ex) => {
+    const status = getExamScheduleStatus(ex, nowMs);
+    if (!status.hasSchedule) return null;
+    if (status.phase === 'upcoming') {
+      return {
+        text: `⏳ শুরু হতে বাকি: ${formatCountdownCompact(status.remainingMs)}`,
+        cls: 'bg-amber-50 text-amber-800 border border-amber-200',
+      };
+    }
+    if (status.phase === 'live') {
+      return {
+        text: `🟢 চলমান • বাকি: ${formatCountdownCompact(status.remainingMs)}`,
+        cls: 'bg-emerald-100 text-emerald-800 border border-emerald-300',
+      };
+    }
+    return {
+      text: '🔒 পরীক্ষার সময় শেষ • পরবর্তী এক্সামের জন্য অপেক্ষা করুন',
+      cls: 'bg-rose-50 text-rose-700 border border-rose-200',
+    };
+  };
+  const [copiedExamId, setCopiedExamId] = useState('');
+
+  const handleCopyExamLink = async (examId) => {
+    try {
+      await copyTextToClipboard(buildShareableExamUrl(examId));
+      setCopiedExamId(examId);
+      setTimeout(() => setCopiedExamId((prev) => (prev === examId ? '' : prev)), 2000);
+    } catch {
+      // Ignore clipboard failure
+    }
+  };
+
+  const scrollToExams = () => {
+    document.getElementById('all-exams')?.scrollIntoView({ behavior: 'smooth' });
+  };
   return (
     <div className="space-y-16 pb-16">
       {/* 1. Hero Section: Career Pathshala Overview First */}
@@ -42,13 +88,14 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
             </p>
 
             <div className="flex flex-col justify-center gap-3 pt-1 sm:flex-row sm:flex-wrap sm:items-center">
-              <a
-                href="#all-exams"
+              <button
+                type="button"
+                onClick={scrollToExams}
                 className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 py-3.5 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/25 transition hover:bg-amber-300 sm:w-auto sm:text-base font-bn"
               >
                 <span>সকল পরীক্ষাসমূহ দেখুন</span>
                 <ArrowRight className="h-5 w-5 shrink-0" />
-              </a>
+              </button>
 
               <button
                 onClick={() => onNavigate('courses')}
@@ -157,19 +204,44 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
                     </span>
                   )}
                 </div>
+                {(() => {
+                  const badge = getScheduleBadge(ex);
+                  if (!badge) return null;
+                  return (
+                    <div
+                      className={`mt-3 rounded-xl px-3 py-2 text-xs font-bold font-bn ${badge.cls}`}
+                    >
+                      {badge.text}
+                    </div>
+                  );
+                })()}
               </div>
 
-              <button
-                onClick={() => onStartExam(ex.id)}
-                className={`mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition font-bn ${
-                  idx === 0
-                    ? 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
-                    : 'bg-slate-900 text-white hover:bg-emerald-600'
-                }`}
-              >
-                <span>পরীক্ষা দিন</span>
-                <ArrowRight className="h-4 w-4" />
-              </button>
+              <div className="mt-6 flex items-center gap-2">
+                <button
+                  onClick={() => onStartExam(ex.id)}
+                  className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition font-bn ${
+                    idx === 0
+                      ? 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
+                      : 'bg-slate-900 text-white hover:bg-emerald-600'
+                  }`}
+                >
+                  <span>পরীক্ষা দিন</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleCopyExamLink(ex.id)}
+                  title="সরাসরি পরীক্ষার লিংক কপি করুন"
+                  className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-3 text-slate-600 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700"
+                >
+                  {copiedExamId === ex.id ? (
+                    <Check className="h-4 w-4 text-emerald-600" />
+                  ) : (
+                    <Share2 className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
             </div>
           ))}
         </div>

@@ -9,6 +9,8 @@ export const DEFAULT_EXAMS = [
     subtitle: 'CAAB ফ্রী অনলাইন মডেল টেস্ট • বুধবার, ৯ই ডিসেম্বর ২০২৬ (রাত ৮টা – রাত ১২টা)',
     category: 'CAAB',
     examWindow: 'বুধবার, ৯ই ডিসেম্বর ২০২৬ • রাত ৮:০০ টা – রাত ১২:০০ টা',
+    startTimeISO: '2026-12-09T20:00:00+06:00',
+    endTimeISO: '2026-12-10T00:00:00+06:00',
     durationMinutes: 25,
     positiveMark: 1,
     negativeMark: 0,
