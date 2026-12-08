@@ -473,34 +473,123 @@ export async function loginStudent({ mobile, password }) {
   return session;
 }
 
-export async function loginStudentWithEmailOtp({ email, userMetadata = {} }) {
+export async function syncStudentWithEmailOtp({
+  email,
+  mobile = '',
+  studentName = '',
+  department = '',
+  examId = 'account-signup',
+  examTitle = 'অ্যাকাউন্ট নিবন্ধন',
+  userMetadata = {},
+}) {
   const normalizedEmail = (email || '').trim().toLowerCase();
+  const cleanMobile = (mobile || '').trim();
+  const cleanName = (studentName || '').trim();
+  const cleanDept = (department || '').trim();
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_sync_student_email_otp', {
+      p_email: normalizedEmail,
+      p_mobile: cleanMobile,
+      p_student_name: cleanName,
+      p_department: cleanDept,
+      p_exam_id: examId,
+      p_exam_title: examTitle,
+    });
+
+    if (!error && data) {
+      if (data.found === false) {
+        return { found: false, needsSync: true };
+      }
+      if (data.token) {
+        localStorage.setItem(STUDENT_TOKEN_KEY, data.token);
+      }
+      const student = {
+        userId: data.userId,
+        studentName: data.studentName,
+        mobile: data.mobile,
+        department: data.department || data.district || '',
+        district: data.district || data.department || '',
+        email: data.email || normalizedEmail,
+      };
+      await supabase.auth
+        .updateUser({
+          data: {
+            studentName: student.studentName,
+            mobile: student.mobile,
+            department: student.department,
+            district: student.district,
+          },
+        })
+        .catch(() => {});
+      writeJson(LOCAL_KEYS.studentSession, student);
+      return { found: true, student };
+    }
+
+    const msg = error?.message || '';
+    const isMissingRpc =
+      error?.code === 'PGRST202' ||
+      error?.code === '42883' ||
+      msg.includes('Could not find the function');
+    if (error && !isMissingRpc) {
+      throw new Error(cleanRpcError(error));
+    }
+  }
+
+  // Fallback when Supabase RPC is not yet deployed or running offline
   const students = readJson(LOCAL_KEYS.students, []);
   const matched = students.find(
-    (s) => (s.email || '').trim().toLowerCase() === normalizedEmail
+    (s) =>
+      (s.email || '').trim().toLowerCase() === normalizedEmail ||
+      (cleanMobile && (s.mobile === cleanMobile || s.userId === cleanMobile))
   );
 
-  const studentName = userMetadata.studentName || matched?.studentName || '';
-  const mobile = userMetadata.mobile || matched?.mobile || '';
-  const department =
-    userMetadata.department || matched?.department || matched?.district || '';
+  const resolvedName = cleanName || userMetadata.studentName || matched?.studentName || '';
+  const resolvedMobile = cleanMobile || userMetadata.mobile || matched?.mobile || '';
+  const resolvedDept =
+    cleanDept || userMetadata.department || matched?.department || matched?.district || '';
 
-  if (!studentName && !mobile) {
-    throw new Error(
-      'এই ইমেইলে কোনো সম্পূর্ণ প্রোফাইল পাওয়া যায়নি। অনুগ্রহ করে "নতুন অ্যাকাউন্ট" ট্যাব থেকে নাম, মোবাইল ও ডিপার্টমেন্ট দিয়ে নিবন্ধন করুন।'
+  if (!resolvedName && !resolvedMobile) {
+    return { found: false, needsSync: true };
+  }
+
+  if (matched) {
+    const updatedStudents = students.map((s) =>
+      s.userId === matched.userId
+        ? {
+            ...s,
+            email: normalizedEmail,
+            studentName: resolvedName || s.studentName,
+            department: resolvedDept || s.department,
+          }
+        : s
     );
+    writeJson(LOCAL_KEYS.students, updatedStudents);
+  } else if (resolvedMobile && resolvedName && resolvedDept) {
+    const created = await registerStudent({
+      mobile: resolvedMobile,
+      password: `otp-${Date.now()}`,
+      studentName: resolvedName,
+      department: resolvedDept,
+      email: normalizedEmail,
+      examId,
+      examTitle,
+    });
+    return { found: true, student: created };
+  } else {
+    return { found: false, needsSync: true };
   }
 
   const session = {
-    userId: mobile || normalizedEmail,
-    studentName,
-    mobile,
-    department,
-    district: userMetadata.district || department,
+    userId: resolvedMobile || normalizedEmail,
+    studentName: resolvedName,
+    mobile: resolvedMobile,
+    department: resolvedDept,
+    district: userMetadata.district || resolvedDept,
     email: normalizedEmail,
   };
   writeJson(LOCAL_KEYS.studentSession, session);
-  return session;
+  return { found: true, student: session };
 }
 
 // ============================================================================

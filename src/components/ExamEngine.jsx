@@ -1,8 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   checkStudentExamAttempt,
-  loginStudentWithEmailOtp,
-  registerStudent,
+  syncStudentWithEmailOtp,
 } from '../services/platformApi';
 import { exportExamToCSV } from '../utils/questionParser';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
@@ -81,6 +80,7 @@ export function ExamEngine({
   const [otpSent, setOtpSent] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpInfo, setOtpInfo] = useState('');
+  const [emailVerifiedForSync, setEmailVerifiedForSync] = useState('');
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [formError, setFormError] = useState('');
   const [examMode, setExamMode] = useState(() => initialSession?.examMode || 'exam');
@@ -347,7 +347,13 @@ export function ExamEngine({
     let activeStudent = studentAccount;
     setFormError('');
 
-    if (!activeStudent && !otpSent) {
+    const isAlreadyVerifiedForSync =
+      !activeStudent &&
+      authMode === 'register' &&
+      Boolean(emailVerifiedForSync) &&
+      emailVerifiedForSync === studentEmail.trim().toLowerCase();
+
+    if (!activeStudent && !otpSent && !isAlreadyVerifiedForSync) {
       await handleSendExamOtp();
       return;
     }
@@ -361,30 +367,46 @@ export function ExamEngine({
           setFormError(emailCheck.message);
           return;
         }
-        if (studentPassword.trim().length < 6) {
-          setFormError('ইমেইলে পাওয়া ৬ ডিজিটের OTP কোডটি লিখুন।');
-          return;
-        }
-        if (!isSupabaseConfigured || !supabase) {
-          setFormError('OTP ভেরিফাই করার জন্য Supabase কানেকশন প্রয়োজন।');
-          return;
-        }
 
-        const { data: verifyData, error: verifyErr } = await supabase.auth.verifyOtp({
-          email: emailCheck.value,
-          token: studentPassword.trim(),
-          type: 'email',
-        });
-        if (verifyErr) {
-          setFormError('OTP কোডটি সঠিক নয় বা মেয়াদ শেষ হয়ে গেছে। আবার চেষ্টা করুন।');
-          return;
+        let userMetadata = {};
+        if (!isAlreadyVerifiedForSync) {
+          if (studentPassword.trim().length < 6) {
+            setFormError('ইমেইলে পাওয়া ৬ ডিজিটের OTP কোডটি লিখুন।');
+            return;
+          }
+          if (!isSupabaseConfigured || !supabase) {
+            setFormError('OTP ভেরিফাই করার জন্য Supabase কানেকশন প্রয়োজন।');
+            return;
+          }
+
+          const { data: verifyData, error: verifyErr } = await supabase.auth.verifyOtp({
+            email: emailCheck.value,
+            token: studentPassword.trim(),
+            type: 'email',
+          });
+          if (verifyErr) {
+            setFormError('OTP কোডটি সঠিক নয় বা মেয়াদ শেষ হয়ে গেছে। আবার চেষ্টা করুন।');
+            return;
+          }
+          userMetadata = verifyData?.user?.user_metadata || {};
         }
 
         if (authMode === 'login') {
-          activeStudent = await loginStudentWithEmailOtp({
+          const syncRes = await syncStudentWithEmailOtp({
             email: emailCheck.value,
-            userMetadata: verifyData?.user?.user_metadata || {},
+            userMetadata,
           });
+          if (!syncRes.found) {
+            setEmailVerifiedForSync(emailCheck.value);
+            setAuthMode('register');
+            setOtpSent(false);
+            setStudentPassword('');
+            setOtpInfo(
+              'আপনার জিমেইল যাচাই সম্পন্ন হয়েছে ✓। পূর্বে মোবাইল দিয়ে নিবন্ধন করে থাকলে সেই মোবাইল নম্বর (এবং নাম ও ডিপার্টমেন্ট) দিয়ে অ্যাকাউন্ট সিঙ্ক করুন।'
+            );
+            return;
+          }
+          activeStudent = syncRes.student;
         } else {
           const mobCheck = validateBDMobile(studentMobile);
           if (!mobCheck.valid) {
@@ -401,31 +423,22 @@ export function ExamEngine({
             return;
           }
 
-          await supabase.auth
-            .updateUser({
-              data: {
-                studentName: nameCheck.value,
-                mobile: mobCheck.value,
-                department: studentDistrict.trim(),
-                district: studentDistrict.trim(),
-              },
-            })
-            .catch(() => {});
-
-          activeStudent = await registerStudent({
+          const syncRes = await syncStudentWithEmailOtp({
+            email: emailCheck.value,
             mobile: mobCheck.value,
-            password: `otp-${Date.now()}`,
             studentName: nameCheck.value,
             department: studentDistrict.trim(),
-            email: emailCheck.value,
             examId: selectedExam.id,
             examTitle: selectedExam.title,
+            userMetadata,
           });
+          activeStudent = syncRes.student;
         }
 
         setStudentPassword('');
         setOtpSent(false);
         setOtpInfo('');
+        setEmailVerifiedForSync('');
         if (onAuthenticatedStudent) {
           onAuthenticatedStudent(activeStudent);
         }
@@ -534,6 +547,7 @@ export function ExamEngine({
         otpLoading={otpLoading}
         otpInfo={otpInfo}
         setOtpInfo={setOtpInfo}
+        emailVerifiedForSync={emailVerifiedForSync}
         onSendOtp={handleSendExamOtp}
         formError={formError}
         setFormError={setFormError}

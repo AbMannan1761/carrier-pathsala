@@ -41,6 +41,7 @@ export function ExamSetupView({
   otpLoading,
   otpInfo,
   setOtpInfo,
+  emailVerifiedForSync,
   onSendOtp,
   formError,
   setFormError,
@@ -244,7 +245,13 @@ export function ExamSetupView({
                       <label className="block text-xs font-bold text-slate-700 font-bn">
                         জিমেইল / ইমেইল (OTP এর জন্য) *
                       </label>
-                      {otpSent && (
+                      {otpInfo && !otpSent && (
+                    <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 font-bn">
+                      {otpInfo}
+                    </div>
+                  )}
+
+                  {otpSent && (
                         <button
                           type="button"
                           onClick={() => {
@@ -318,6 +325,12 @@ export function ExamSetupView({
                         </div>
                       </div>
                     </>
+                  )}
+
+                  {otpInfo && !otpSent && (
+                    <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 font-bn">
+                      {otpInfo}
+                    </div>
                   )}
 
                   {otpSent && (
@@ -491,11 +504,13 @@ export function ExamSetupView({
                     <Play className="h-5 w-5" />
                   )}
                   <span>
-                    {!studentAccount && !otpSent
-                      ? 'ইমেইলে OTP কোড পাঠান'
-                      : !studentAccount && otpSent
-                        ? 'OTP যাচাই করে পরীক্ষা শুরু করুন'
-                        : `পরীক্ষা শুরু করুন (${selectedExam.questions.length}টি প্রশ্ন)`}
+                    {!studentAccount && emailVerifiedForSync && authMode === 'register'
+                      ? 'অ্যাকাউন্ট সিঙ্ক করে পরীক্ষা শুরু করুন'
+                      : !studentAccount && !otpSent
+                        ? 'ইমেইলে OTP কোড পাঠান'
+                        : !studentAccount && otpSent
+                          ? 'OTP যাচাই করে পরীক্ষা শুরু করুন'
+                          : `পরীক্ষা শুরু করুন (${selectedExam.questions.length}টি প্রশ্ন)`}
                   </span>
                 </button>
               )}
