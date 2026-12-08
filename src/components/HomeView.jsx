@@ -17,6 +17,7 @@ import {
 import { COURSES } from '../data/platformData';
 import { buildShareableExamUrl, copyTextToClipboard } from '../utils/router';
 import { formatCountdownCompact, getExamScheduleStatus } from './exam/examUtils';
+import { ScheduleLockModal } from './exam/ScheduleLockModal';
 
 export function HomeView({ exams = [], onStartExam, onNavigate }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -48,6 +49,7 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
   };
   const [copiedExamId, setCopiedExamId] = useState('');
   const [blockedNoticeId, setBlockedNoticeId] = useState('');
+  const [lockedModalExam, setLockedModalExam] = useState(null);
 
   const handleCopyExamLink = async (examId) => {
     try {
@@ -223,12 +225,18 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
                 {(() => {
                   const schedule = getExamScheduleStatus(ex, nowMs);
                   const isEnded = schedule.isLocked && schedule.phase === 'ended';
+                  const isUpcoming = schedule.isLocked && schedule.phase === 'upcoming';
                   return (
                     <button
                       type="button"
                       onClick={() => {
                         if (isEnded) {
                           setBlockedNoticeId(ex.id);
+                          setLockedModalExam(ex);
+                          return;
+                        }
+                        if (isUpcoming) {
+                          setLockedModalExam(ex);
                           return;
                         }
                         onStartExam(ex.id);
@@ -236,15 +244,22 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
                       className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition font-bn ${
                         isEnded
                           ? 'bg-slate-200 text-slate-600 hover:bg-slate-300'
-                          : idx === 0
-                            ? 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
-                            : 'bg-slate-900 text-white hover:bg-emerald-600'
+                          : isUpcoming
+                            ? 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
+                            : idx === 0
+                              ? 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
+                              : 'bg-slate-900 text-white hover:bg-emerald-600'
                       }`}
                     >
                       {isEnded ? (
                         <>
                           <Lock className="h-4 w-4" />
                           <span>পরীক্ষাটি এখন সচল নয়</span>
+                        </>
+                      ) : isUpcoming ? (
+                        <>
+                          <Clock className="h-4 w-4 text-amber-700" />
+                          <span>সময় হয়নি • অপেক্ষা করুন</span>
                         </>
                       ) : (
                         <>
@@ -431,6 +446,11 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
           </button>
         </div>
       </section>
+      <ScheduleLockModal
+        exam={lockedModalExam}
+        schedule={lockedModalExam ? getExamScheduleStatus(lockedModalExam, nowMs) : null}
+        onClose={() => setLockedModalExam(null)}
+      />
     </div>
   );
 }

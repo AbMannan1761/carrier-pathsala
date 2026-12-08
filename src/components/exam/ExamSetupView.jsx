@@ -16,6 +16,7 @@ import {
   formatCountdownLong,
   getExamScheduleStatus,
 } from './examUtils';
+import { ScheduleLockModal } from './ScheduleLockModal';
 
 export function ExamSetupView({
   exams,
@@ -56,6 +57,7 @@ export function ExamSetupView({
   onStartExam,
 }) {
   const [copiedLink, setCopiedLink] = useState(false);
+  const [showLockModal, setShowLockModal] = useState(false);
 
   const handleCopyLink = async () => {
     if (!selectedExam) return;
@@ -463,13 +465,17 @@ export function ExamSetupView({
               ) : scheduleStatus?.isLocked && !isTeacher ? (
                 <button
                   type="button"
-                  disabled
-                  className="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-slate-300 px-5 py-3.5 text-sm font-bold text-slate-600 font-bn"
+                  onClick={() => setShowLockModal(true)}
+                  className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-bold transition font-bn ${
+                    scheduleStatus.phase === 'upcoming'
+                      ? 'border border-amber-300 bg-amber-100 text-amber-900 hover:bg-amber-200'
+                      : 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                  }`}
                 >
                   <Lock className="h-4 w-4" />
                   <span>
                     {scheduleStatus.phase === 'upcoming'
-                      ? 'নির্ধারিত সময়ে পরীক্ষা শুরু হবে (অপেক্ষা করুন)'
+                      ? 'নির্ধারিত সময়ে পরীক্ষা শুরু হবে (বিস্তারিত দেখুন)'
                       : 'পরীক্ষাটি এখন সচল নয় • সময়সীমা শেষ'}
                   </span>
                 </button>
@@ -497,6 +503,11 @@ export function ExamSetupView({
           </div>
         </div>
       </div>
+      <ScheduleLockModal
+        exam={showLockModal ? selectedExam : null}
+        schedule={showLockModal ? scheduleStatus : null}
+        onClose={() => setShowLockModal(false)}
+      />
     </div>
   );
 }
