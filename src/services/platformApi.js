@@ -1,0 +1,881 @@
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+
+const TEACHER_TOKEN_KEY = 'cp_teacher_token';
+const STUDENT_TOKEN_KEY = 'cp_student_token';
+
+const LOCAL_KEYS = {
+  teachers: 'cp_local_teachers_v2',
+  students: 'cp_local_students_v2',
+  exams: 'cp_custom_exams',
+  forms: 'cp_google_forms',
+  results: 'cp_exam_history',
+  registrations: 'cp_registrations',
+  resultPublished: 'cp_result_published',
+  studentSession: 'cp_student_session_v2',
+  teacherSession: 'cp_teacher_session_v2',
+};
+
+function readJson(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function formatDateBn(isoOrDate) {
+  if (!isoOrDate) return new Date().toLocaleString('bn-BD');
+  const d = new Date(isoOrDate);
+  if (Number.isNaN(d.getTime())) return String(isoOrDate);
+  return d.toLocaleString('bn-BD');
+}
+
+function mapResultRow(r) {
+  return {
+    id: r.id,
+    examId: r.examId ?? r.exam_id,
+    examTitle: r.examTitle ?? r.exam_title,
+    studentName: r.studentName ?? r.student_name,
+    studentMobile: r.studentMobile ?? r.student_mobile ?? '',
+    department: r.department ?? '',
+    totalQuestions: Number(r.totalQuestions ?? r.total_questions ?? 0),
+    correct: Number(r.correct ?? 0),
+    wrong: Number(r.wrong ?? 0),
+    skipped: Number(r.skipped ?? 0),
+    negativeMark: Number(r.negativeMark ?? r.negative_mark ?? 0),
+    penalty: Number(r.penalty ?? 0),
+    netScore: Number(r.netScore ?? r.net_score ?? 0),
+    totalPossible: Number(r.totalPossible ?? r.total_possible ?? 0),
+    accuracy: Number(r.accuracy ?? 0),
+    timeSpentSeconds: Number(r.timeSpentSeconds ?? r.time_spent_seconds ?? 0),
+    date: r.date || formatDateBn(r.createdAt ?? r.created_at),
+  };
+}
+
+function mapRegistrationRow(r) {
+  return {
+    id: r.id,
+    examId: r.examId ?? r.exam_id,
+    examTitle: r.examTitle ?? r.exam_title,
+    studentName: r.studentName ?? r.student_name,
+    mobile: r.mobile ?? '',
+    email: r.email ?? '',
+    district: r.district ?? r.department ?? '',
+    department: r.department ?? r.district ?? '',
+    date: r.date || formatDateBn(r.createdAt ?? r.created_at),
+  };
+}
+
+function cleanRpcError(error) {
+  if (!error) return 'অজানা ত্রুটি ঘটেছে।';
+  const code = error.code || '';
+  const msg = error.message || '';
+  if (code === 'PGRST202' || code === '42883' || msg.includes('Could not find the function')) {
+    return 'সিকিউরিটি আপডেটের জন্য Supabase SQL Editor-এ নতুন supabase-schema.sql ফাইলটি একবার Run করুন।';
+  }
+  return msg.replace(/^[A-Z_]+:\s*/, '') || 'সার্ভারে সংযোগ করা যায়নি।';
+}
+
+// Local-only password hashing using Web Crypto SHA-256 (never stores plaintext)
+async function hashLocalPassword(plain, salt = '') {
+  const text = `cp_v2:${salt}:${plain}`;
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const data = new TextEncoder().encode(text);
+    const digest = await crypto.subtle.digest('SHA-256', data);
+    return (
+      'sha256:' +
+      Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('')
+    );
+  }
+  // Fallback deterministic encoding for non-secure contexts
+  let hash = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    hash = (hash << 5) - hash + text.charCodeAt(i);
+    hash |= 0;
+  }
+  return `fb:${Math.abs(hash).toString(16)}`;
+}
+
+// Clean up legacy insecure localStorage keys that stored plaintext credentials
+export function purgeLegacyInsecureStorage() {
+  try {
+    localStorage.removeItem('cp_teachers');
+    localStorage.removeItem('cp_student_accounts');
+    localStorage.removeItem('cp_student_account');
+    localStorage.removeItem('cp_current_admin');
+    localStorage.removeItem('cp_user_role');
+  } catch {
+    // Ignore
+  }
+}
+
+export function getTeacherToken() {
+  return localStorage.getItem(TEACHER_TOKEN_KEY) || '';
+}
+
+export function getStudentToken() {
+  return localStorage.getItem(STUDENT_TOKEN_KEY) || '';
+}
+
+// ============================================================================
+// Public Catalog & Status
+// ============================================================================
+
+export async function fetchInitialPublicData() {
+  if (isSupabaseConfigured && supabase) {
+    const [statusRes, examsRes, formsRes] = await Promise.all([
+      supabase.rpc('cp_auth_status'),
+      supabase.from('exams').select('*').order('created_at', { ascending: false }),
+      supabase.from('google_forms').select('*').order('created_at', { ascending: false }),
+    ]);
+
+    let schemaNeedsUpgrade = false;
+    let hasAdmin = true;
+    let resultPublished = false;
+
+    if (statusRes.error) {
+      const code = statusRes.error.code || '';
+      if (code === 'PGRST202' || code === '42883') {
+        schemaNeedsUpgrade = true;
+      }
+    } else if (statusRes.data) {
+      hasAdmin = Boolean(statusRes.data.hasAdmin);
+      resultPublished = Boolean(statusRes.data.resultPublished);
+    }
+
+    const customExams =
+      !examsRes.error && examsRes.data
+        ? examsRes.data.map((row) => ({
+            id: row.id,
+            title: row.title,
+            subtitle: row.subtitle,
+            category: row.category,
+            durationMinutes: row.duration_minutes,
+            positiveMark: Number(row.positive_mark),
+            negativeMark: Number(row.negative_mark),
+            questions: row.questions || [],
+            isCustom: true,
+          }))
+        : [];
+
+    const googleForms =
+      !formsRes.error && formsRes.data
+        ? formsRes.data.map((f) => ({
+            id: f.id,
+            title: f.title,
+            url: f.url,
+            embedUrl: f.embed_url,
+          }))
+        : [];
+
+    return { hasAdmin, resultPublished, customExams, googleForms, schemaNeedsUpgrade };
+  }
+
+  // Local offline mode
+  const localTeachers = readJson(LOCAL_KEYS.teachers, []);
+  return {
+    hasAdmin: localTeachers.length > 0,
+    resultPublished: localStorage.getItem(LOCAL_KEYS.resultPublished) === 'true',
+    customExams: readJson(LOCAL_KEYS.exams, []),
+    googleForms: readJson(LOCAL_KEYS.forms, []),
+    schemaNeedsUpgrade: false,
+  };
+}
+
+// ============================================================================
+// Session Restoration & Logout
+// ============================================================================
+
+export async function restoreSessions() {
+  const teacherToken = getTeacherToken();
+  const studentToken = getStudentToken();
+
+  if (isSupabaseConfigured && supabase) {
+    let teacher = null;
+    let student = null;
+
+    if (teacherToken) {
+      const { data, error } = await supabase.rpc('cp_verify_session', { p_token: teacherToken });
+      if (!error && data?.valid && data.role === 'teacher') {
+        teacher = {
+          userId: data.userId,
+          name: data.name,
+          isPrimary: Boolean(data.isPrimary),
+        };
+      } else {
+        localStorage.removeItem(TEACHER_TOKEN_KEY);
+      }
+    }
+
+    if (studentToken) {
+      const { data, error } = await supabase.rpc('cp_verify_session', { p_token: studentToken });
+      if (!error && data?.valid && data.role === 'student') {
+        student = {
+          userId: data.userId,
+          studentName: data.studentName,
+          mobile: data.mobile,
+          department: data.department || '',
+          district: data.district || data.department || '',
+          email: data.email || '',
+        };
+      } else {
+        localStorage.removeItem(STUDENT_TOKEN_KEY);
+      }
+    }
+
+    if (!student) {
+      const { data: authData } = await supabase.auth.getUser();
+      const meta = authData?.user?.user_metadata;
+      if (authData?.user?.email && meta?.studentName) {
+        student = {
+          userId: meta.mobile || authData.user.email,
+          studentName: meta.studentName,
+          mobile: meta.mobile || '',
+          department: meta.department || '',
+          district: meta.district || meta.department || '',
+          email: authData.user.email,
+        };
+      }
+    }
+
+    return { teacher, student };
+  }
+
+  return {
+    teacher: readJson(LOCAL_KEYS.teacherSession, null),
+    student: readJson(LOCAL_KEYS.studentSession, null),
+  };
+}
+
+export async function logoutTeacherSession() {
+  const token = getTeacherToken();
+  localStorage.removeItem(TEACHER_TOKEN_KEY);
+  localStorage.removeItem(LOCAL_KEYS.teacherSession);
+  if (isSupabaseConfigured && supabase) {
+    if (token) {
+      await supabase.rpc('cp_logout_session', { p_token: token });
+    }
+    await supabase.auth.signOut().catch(() => {});
+  }
+}
+
+export async function logoutStudentSession() {
+  const token = getStudentToken();
+  localStorage.removeItem(STUDENT_TOKEN_KEY);
+  localStorage.removeItem(LOCAL_KEYS.studentSession);
+  if (isSupabaseConfigured && supabase) {
+    if (token) {
+      await supabase.rpc('cp_logout_session', { p_token: token });
+    }
+    await supabase.auth.signOut().catch(() => {});
+  }
+}
+
+// ============================================================================
+// Teacher Authentication & Bootstrap
+// ============================================================================
+
+export async function bootstrapPrimaryAdmin({ userId, password, name }) {
+  const uid = (userId || '').trim();
+  const pwd = (password || '').trim();
+  const displayName = (name || 'প্রধান অ্যাডমিন').trim();
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_bootstrap_admin', {
+      p_user_id: uid,
+      p_password: pwd,
+      p_name: displayName,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    if (data?.token) {
+      localStorage.setItem(TEACHER_TOKEN_KEY, data.token);
+    }
+    return {
+      userId: data.userId,
+      name: data.name,
+      isPrimary: true,
+    };
+  }
+
+  // Local mode
+  const existing = readJson(LOCAL_KEYS.teachers, []);
+  if (existing.length > 0) {
+    throw new Error('প্রধান অ্যাডমিন ইতিমধ্যেই তৈরি করা আছে।');
+  }
+  if (uid.length < 3) throw new Error('ইউজার আইডি কমপক্ষে ৩ অক্ষরের হতে হবে।');
+  if (pwd.length < 6) throw new Error('অ্যাডমিন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+
+  const passwordHash = await hashLocalPassword(pwd, uid);
+  const admin = { userId: uid, name: displayName, passwordHash, isPrimary: true };
+  writeJson(LOCAL_KEYS.teachers, [admin]);
+  const session = { userId: uid, name: displayName, isPrimary: true };
+  writeJson(LOCAL_KEYS.teacherSession, session);
+  return session;
+}
+
+export async function loginTeacher({ userId, password }) {
+  const uid = (userId || '').trim();
+  const pwd = (password || '').trim();
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_login_teacher', {
+      p_user_id: uid,
+      p_password: pwd,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    if (data?.token) {
+      localStorage.setItem(TEACHER_TOKEN_KEY, data.token);
+    }
+    return {
+      userId: data.userId,
+      name: data.name,
+      isPrimary: Boolean(data.isPrimary),
+    };
+  }
+
+  const teachers = readJson(LOCAL_KEYS.teachers, []);
+  const matched = teachers.find((t) => t.userId === uid);
+  if (!matched) {
+    throw new Error('ভুল ইউজার আইডি অথবা পাসওয়ার্ড! শুধুমাত্র অনুমোদিত শিক্ষক/অ্যাডমিন প্রবেশ করতে পারবেন।');
+  }
+  const hashed = await hashLocalPassword(pwd, uid);
+  if (matched.passwordHash !== hashed) {
+    throw new Error('ভুল ইউজার আইডি অথবা পাসওয়ার্ড! শুধুমাত্র অনুমোদিত শিক্ষক/অ্যাডমিন প্রবেশ করতে পারবেন।');
+  }
+  const session = { userId: matched.userId, name: matched.name, isPrimary: Boolean(matched.isPrimary) };
+  writeJson(LOCAL_KEYS.teacherSession, session);
+  return session;
+}
+
+// ============================================================================
+// Student Authentication
+// ============================================================================
+
+export async function registerStudent({
+  mobile,
+  password,
+  studentName,
+  department,
+  email = '',
+  examId = 'account-signup',
+  examTitle = 'অ্যাকাউন্ট নিবন্ধন',
+}) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_register_student', {
+      p_mobile: mobile,
+      p_password: password,
+      p_student_name: studentName,
+      p_department: department,
+      p_email: email,
+      p_exam_id: examId,
+      p_exam_title: examTitle,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    if (data?.token) {
+      localStorage.setItem(STUDENT_TOKEN_KEY, data.token);
+    }
+    return {
+      userId: data.userId,
+      studentName: data.studentName,
+      mobile: data.mobile,
+      department: data.department,
+      district: data.district,
+      email: data.email || '',
+    };
+  }
+
+  const students = readJson(LOCAL_KEYS.students, []);
+  if (students.some((s) => s.mobile === mobile || s.userId === mobile)) {
+    throw new Error('এই মোবাইল নম্বরে ইতিমধ্যেই অ্যাকাউন্ট রয়েছে! অনুগ্রহ করে "লগইন" ট্যাব থেকে প্রবেশ করুন।');
+  }
+  const passwordHash = await hashLocalPassword(password, mobile);
+  const newStudent = {
+    userId: mobile,
+    studentName,
+    mobile,
+    department,
+    district: department,
+    email,
+    passwordHash,
+  };
+  writeJson(LOCAL_KEYS.students, [newStudent, ...students]);
+
+  const regs = readJson(LOCAL_KEYS.registrations, []);
+  if (!regs.some((r) => r.mobile === mobile)) {
+    const reg = {
+      id: Date.now(),
+      examId,
+      examTitle,
+      studentName,
+      mobile,
+      email,
+      district: department,
+      department,
+      date: formatDateBn(new Date()),
+    };
+    writeJson(LOCAL_KEYS.registrations, [reg, ...regs]);
+  }
+
+  const session = { userId: mobile, studentName, mobile, department, district: department, email };
+  writeJson(LOCAL_KEYS.studentSession, session);
+  return session;
+}
+
+export async function loginStudent({ mobile, password }) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_login_student', {
+      p_mobile: mobile,
+      p_password: password,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    if (data?.token) {
+      localStorage.setItem(STUDENT_TOKEN_KEY, data.token);
+    }
+    return {
+      userId: data.userId,
+      studentName: data.studentName,
+      mobile: data.mobile,
+      department: data.department,
+      district: data.district,
+      email: data.email || '',
+    };
+  }
+
+  const students = readJson(LOCAL_KEYS.students, []);
+  const matched = students.find((s) => s.userId === mobile || s.mobile === mobile);
+  if (!matched) {
+    throw new Error('এই মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন অ্যাকাউন্ট তৈরি করুন।');
+  }
+  const hashed = await hashLocalPassword(password, mobile);
+  if (matched.passwordHash !== hashed) {
+    throw new Error('পাসওয়ার্ড ভুল হয়েছে! সঠিক পাসওয়ার্ড দিন।');
+  }
+  const session = {
+    userId: matched.userId,
+    studentName: matched.studentName,
+    mobile: matched.mobile,
+    department: matched.department || matched.district || '',
+    district: matched.district || matched.department || '',
+    email: matched.email || '',
+  };
+  writeJson(LOCAL_KEYS.studentSession, session);
+  return session;
+}
+
+export async function loginStudentWithEmailOtp({ email, userMetadata = {} }) {
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  const students = readJson(LOCAL_KEYS.students, []);
+  const matched = students.find(
+    (s) => (s.email || '').trim().toLowerCase() === normalizedEmail
+  );
+
+  const studentName = userMetadata.studentName || matched?.studentName || '';
+  const mobile = userMetadata.mobile || matched?.mobile || '';
+  const department =
+    userMetadata.department || matched?.department || matched?.district || '';
+
+  if (!studentName && !mobile) {
+    throw new Error(
+      'এই ইমেইলে কোনো সম্পূর্ণ প্রোফাইল পাওয়া যায়নি। অনুগ্রহ করে "নতুন অ্যাকাউন্ট" ট্যাব থেকে নাম, মোবাইল ও ডিপার্টমেন্ট দিয়ে নিবন্ধন করুন।'
+    );
+  }
+
+  const session = {
+    userId: mobile || normalizedEmail,
+    studentName,
+    mobile,
+    department,
+    district: userMetadata.district || department,
+    email: normalizedEmail,
+  };
+  writeJson(LOCAL_KEYS.studentSession, session);
+  return session;
+}
+
+// ============================================================================
+// Exam Attempts, Submissions & Student/Public Results
+// ============================================================================
+
+export async function checkStudentExamAttempt(examId, { role, studentAccount }) {
+  if (role === 'teacher' || !studentAccount?.mobile || !examId) return false;
+
+  if (isSupabaseConfigured && supabase) {
+    const token = getStudentToken();
+    if (!token) return false;
+    const { data, error } = await supabase.rpc('cp_check_exam_attempt', {
+      p_token: token,
+      p_exam_id: examId,
+    });
+    if (error) return false;
+    return Boolean(data);
+  }
+
+  const results = readJson(LOCAL_KEYS.results, []);
+  return results.some((r) => r.examId === examId && r.studentMobile === studentAccount.mobile);
+}
+
+export async function submitExamResult(result, { role }) {
+  if (isSupabaseConfigured && supabase) {
+    const token = role === 'teacher' ? getTeacherToken() : getStudentToken();
+    if (!token) {
+      throw new Error('ফলাফল সেভ করতে অনুগ্রহ করে লগইন করুন।');
+    }
+    const { data, error } = await supabase.rpc('cp_submit_exam_result', {
+      p_token: token,
+      p_exam_id: result.examId,
+      p_exam_title: result.examTitle,
+      p_total_questions: result.totalQuestions,
+      p_correct: result.correct,
+      p_wrong: result.wrong,
+      p_skipped: result.skipped,
+      p_negative_mark: result.negativeMark,
+      p_penalty: result.penalty,
+      p_net_score: result.netScore,
+      p_total_possible: result.totalPossible,
+      p_accuracy: result.accuracy,
+      p_time_spent_seconds: result.timeSpentSeconds || 0,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return mapResultRow(data);
+  }
+
+  const saved = mapResultRow({ ...result, id: result.id || Date.now() });
+  const results = readJson(LOCAL_KEYS.results, []);
+  writeJson(LOCAL_KEYS.results, [saved, ...results]);
+  return saved;
+}
+
+export async function fetchMyResults({ limit = 50, offset = 0, studentAccount } = {}) {
+  if (isSupabaseConfigured && supabase) {
+    const token = getStudentToken();
+    if (!token) return { totalCount: 0, items: [] };
+    const { data, error } = await supabase.rpc('cp_get_my_results', {
+      p_token: token,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return {
+      totalCount: Number(data?.totalCount || 0),
+      items: (data?.items || []).map(mapResultRow),
+    };
+  }
+
+  const all = readJson(LOCAL_KEYS.results, []).map(mapResultRow);
+  const mine = studentAccount
+    ? all.filter(
+        (r) =>
+          (r.studentMobile && r.studentMobile === studentAccount.mobile) ||
+          (!r.studentMobile && r.studentName === studentAccount.studentName)
+      )
+    : [];
+  return {
+    totalCount: mine.length,
+    items: mine.slice(offset, offset + limit),
+  };
+}
+
+export async function fetchPublishedMeritList({ examTitle = 'all', limit = 50, offset = 0 } = {}) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_get_published_merit_list', {
+      p_exam_title: examTitle,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return {
+      published: Boolean(data?.published),
+      totalCount: Number(data?.totalCount || 0),
+      examTitles: data?.examTitles || [],
+      items: (data?.items || []).map(mapResultRow),
+    };
+  }
+
+  const published = localStorage.getItem(LOCAL_KEYS.resultPublished) === 'true';
+  if (!published) {
+    return { published: false, totalCount: 0, examTitles: [], items: [] };
+  }
+  const all = readJson(LOCAL_KEYS.results, []).map(mapResultRow);
+  const examTitles = Array.from(new Set(all.map((r) => r.examTitle))).sort();
+  const filtered = all
+    .filter((r) => examTitle === 'all' || r.examTitle === examTitle)
+    .sort((a, b) => {
+      if (b.netScore !== a.netScore) return b.netScore - a.netScore;
+      if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+      return (a.timeSpentSeconds || 0) - (b.timeSpentSeconds || 0);
+    });
+  return {
+    published: true,
+    totalCount: filtered.length,
+    examTitles,
+    items: filtered.slice(offset, offset + limit),
+  };
+}
+
+// ============================================================================
+// Admin / Teacher Protected Operations
+// ============================================================================
+
+export async function adminListTeachers() {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_list_teachers', {
+      p_token: getTeacherToken(),
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return data || [];
+  }
+
+  return readJson(LOCAL_KEYS.teachers, []).map(({ userId, name, isPrimary }) => ({
+    userId,
+    name,
+    isPrimary: Boolean(isPrimary),
+  }));
+}
+
+export async function adminAddTeacher({ userId, password, name }) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_add_teacher', {
+      p_token: getTeacherToken(),
+      p_user_id: userId,
+      p_password: password,
+      p_name: name,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return data;
+  }
+
+  const teachers = readJson(LOCAL_KEYS.teachers, []);
+  if (teachers.some((t) => t.userId === userId)) {
+    throw new Error('এই ইউজার আইডি আগে থেকেই আছে!');
+  }
+  const passwordHash = await hashLocalPassword(password, userId);
+  const added = { userId, name, passwordHash, isPrimary: false };
+  writeJson(LOCAL_KEYS.teachers, [...teachers, added]);
+  return { userId, name, isPrimary: false };
+}
+
+export async function adminDeleteTeacher(userId) {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.rpc('cp_admin_delete_teacher', {
+      p_token: getTeacherToken(),
+      p_user_id: userId,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return true;
+  }
+
+  const teachers = readJson(LOCAL_KEYS.teachers, []);
+  const target = teachers.find((t) => t.userId === userId);
+  if (target?.isPrimary) {
+    throw new Error('প্রধান অ্যাডমিন মুছে ফেলা যাবে না।');
+  }
+  writeJson(
+    LOCAL_KEYS.teachers,
+    teachers.filter((t) => t.userId !== userId)
+  );
+  return true;
+}
+
+export async function adminUpsertExam(exam) {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.rpc('cp_admin_upsert_exam', {
+      p_token: getTeacherToken(),
+      p_id: exam.id,
+      p_title: exam.title,
+      p_subtitle: exam.subtitle || '',
+      p_category: exam.category || 'সাধারণ',
+      p_duration_minutes: Math.max(1, Math.round(Number(exam.durationMinutes) || 30)),
+      p_positive_mark: Number(exam.positiveMark) || 1,
+      p_negative_mark: Number(exam.negativeMark) || 0,
+      p_questions: exam.questions,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return exam;
+  }
+
+  const exams = readJson(LOCAL_KEYS.exams, []);
+  writeJson(LOCAL_KEYS.exams, [exam, ...exams.filter((e) => e.id !== exam.id)]);
+  return exam;
+}
+
+export async function adminDeleteExam(examId) {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.rpc('cp_admin_delete_exam', {
+      p_token: getTeacherToken(),
+      p_id: examId,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return true;
+  }
+
+  const exams = readJson(LOCAL_KEYS.exams, []);
+  writeJson(
+    LOCAL_KEYS.exams,
+    exams.filter((e) => e.id !== examId)
+  );
+  return true;
+}
+
+export async function adminAddGoogleForm(form) {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.rpc('cp_admin_add_google_form', {
+      p_token: getTeacherToken(),
+      p_id: form.id,
+      p_title: form.title,
+      p_url: form.url,
+      p_embed_url: form.embedUrl,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return form;
+  }
+
+  const forms = readJson(LOCAL_KEYS.forms, []);
+  writeJson(LOCAL_KEYS.forms, [form, ...forms]);
+  return form;
+}
+
+export async function adminDeleteGoogleForm(formId) {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.rpc('cp_admin_delete_google_form', {
+      p_token: getTeacherToken(),
+      p_id: formId,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return true;
+  }
+
+  const forms = readJson(LOCAL_KEYS.forms, []);
+  writeJson(
+    LOCAL_KEYS.forms,
+    forms.filter((f) => f.id !== formId)
+  );
+  return true;
+}
+
+export async function adminSetResultPublished(published) {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.rpc('cp_admin_set_result_published', {
+      p_token: getTeacherToken(),
+      p_published: Boolean(published),
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return Boolean(published);
+  }
+
+  localStorage.setItem(LOCAL_KEYS.resultPublished, String(Boolean(published)));
+  return Boolean(published);
+}
+
+export async function adminGetRegistrations({ search = '', limit = 50, offset = 0 } = {}) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_get_registrations', {
+      p_token: getTeacherToken(),
+      p_search: search,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return {
+      totalCount: Number(data?.totalCount || 0),
+      items: (data?.items || []).map(mapRegistrationRow),
+    };
+  }
+
+  const q = search.trim().toLowerCase();
+  const all = readJson(LOCAL_KEYS.registrations, []).map(mapRegistrationRow);
+  const filtered = q
+    ? all.filter(
+        (r) =>
+          (r.studentName || '').toLowerCase().includes(q) ||
+          (r.mobile || '').toLowerCase().includes(q) ||
+          (r.department || '').toLowerCase().includes(q) ||
+          (r.examTitle || '').toLowerCase().includes(q)
+      )
+    : all;
+  return {
+    totalCount: filtered.length,
+    items: filtered.slice(offset, offset + limit),
+  };
+}
+
+export async function adminClearRegistrations() {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.rpc('cp_admin_clear_registrations', {
+      p_token: getTeacherToken(),
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return true;
+  }
+  writeJson(LOCAL_KEYS.registrations, []);
+  return true;
+}
+
+export async function adminGetResults({
+  examTitle = 'all',
+  search = '',
+  limit = 50,
+  offset = 0,
+} = {}) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_get_results', {
+      p_token: getTeacherToken(),
+      p_exam_title: examTitle,
+      p_search: search,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return {
+      totalCount: Number(data?.totalCount || 0),
+      examTitles: data?.examTitles || [],
+      items: (data?.items || []).map(mapResultRow),
+    };
+  }
+
+  const q = search.trim().toLowerCase();
+  const all = readJson(LOCAL_KEYS.results, []).map(mapResultRow);
+  const examTitles = Array.from(new Set(all.map((r) => r.examTitle))).sort();
+  const filtered = all
+    .filter((r) => examTitle === 'all' || r.examTitle === examTitle)
+    .filter(
+      (r) =>
+        !q ||
+        (r.studentName || '').toLowerCase().includes(q) ||
+        (r.studentMobile || '').toLowerCase().includes(q) ||
+        (r.department || '').toLowerCase().includes(q)
+    )
+    .sort((a, b) => {
+      if (b.netScore !== a.netScore) return b.netScore - a.netScore;
+      if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+      return (a.timeSpentSeconds || 0) - (b.timeSpentSeconds || 0);
+    });
+
+  return {
+    totalCount: filtered.length,
+    examTitles,
+    items: filtered.slice(offset, offset + limit),
+  };
+}
+
+export async function adminClearResults() {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.rpc('cp_admin_clear_results', {
+      p_token: getTeacherToken(),
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return true;
+  }
+  writeJson(LOCAL_KEYS.results, []);
+  return true;
+}

@@ -30,3 +30,14 @@ export function validateBDMobile(rawMobile) {
   }
   return { valid: true, value: mobile };
 }
+
+export function validateEmail(rawEmail) {
+  const email = (rawEmail || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return {
+      valid: false,
+      message: 'সঠিক ইমেইল / জিমেইল ঠিকানা লিখুন (যেমন: name@gmail.com)।',
+    };
+  }
+  return { valid: true, value: email };
+}

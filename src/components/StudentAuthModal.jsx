@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { KeyRound, Phone, User, X } from 'lucide-react';
-import { validateBDMobile, validateStudentName } from '../utils/validation';
+import { KeyRound, Mail, Phone, User, X } from 'lucide-react';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { validateBDMobile, validateEmail, validateStudentName } from '../utils/validation';
 
 export function StudentAuthModal({
   isOpen,
@@ -11,69 +12,135 @@ export function StudentAuthModal({
   const [mode, setMode] = useState('login'); // 'login' | 'register'
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
+  const [email, setEmail] = useState('');
   const [department, setDepartment] = useState('');
-  const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [info, setInfo] = useState('');
   const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const mobCheck = validateBDMobile(mobile);
-    if (!mobCheck.valid) {
-      setError(mobCheck.message);
-      return;
-    }
+  const resetFlow = (nextMode) => {
+    setMode(nextMode);
+    setOtpSent(false);
+    setOtp('');
+    setError('');
+    setInfo('');
+  };
 
-    if (password.trim().length < 4) {
-      setError('পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।');
+  const handleSendOtp = async (e) => {
+    e.preventDefault();
+    setError('');
+    setInfo('');
+
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.valid) {
+      setError(emailCheck.message);
       return;
     }
 
     const existing = studentAccounts.find(
-      (acc) => acc.userId === mobCheck.value || acc.mobile === mobCheck.value
+      (acc) => (acc.email || '').toLowerCase() === emailCheck.value
     );
 
     if (mode === 'login') {
       if (!existing) {
-        setError('এই মোবাইল নম্বরে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন অ্যাকাউন্ট তৈরি করুন।');
+        setError('এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি। "নতুন অ্যাকাউন্ট তৈরি" ট্যাব থেকে নিবন্ধন করুন।');
         return;
       }
-      if (existing.password !== password.trim()) {
-        setError('পাসওয়ার্ড ভুল হয়েছে! সঠিক পাসওয়ার্ড দিন।');
+    } else {
+      const mobCheck = validateBDMobile(mobile);
+      if (!mobCheck.valid) {
+        setError(mobCheck.message);
         return;
       }
-      setError('');
+      const existingByMobile = studentAccounts.find(
+        (acc) => acc.userId === mobCheck.value || acc.mobile === mobCheck.value
+      );
+      if (existing || existingByMobile) {
+        setError('এই ইমেইল বা মোবাইল নম্বরে আগেই অ্যাকাউন্ট রয়েছে! "লগইন" ট্যাব থেকে OTP দিয়ে প্রবেশ করুন।');
+        return;
+      }
+      const nameCheck = validateStudentName(name);
+      if (!nameCheck.valid) {
+        setError(nameCheck.message);
+        return;
+      }
+      if (!department.trim()) {
+        setError('অনুগ্রহ করে আপনার ডিপার্টমেন্ট (Department) নির্বাচন করুন।');
+        return;
+      }
+    }
+
+    if (!isSupabaseConfigured || !supabase) {
+      setError('OTP পাঠানোর জন্য Supabase কানেকশন প্রয়োজন।');
+      return;
+    }
+
+    setLoading(true);
+    const { error: otpErr } = await supabase.auth.signInWithOtp({
+      email: emailCheck.value,
+      options: { shouldCreateUser: true },
+    });
+    setLoading(false);
+
+    if (otpErr) {
+      setError(`OTP পাঠানো যায়নি: ${otpErr.message}`);
+      return;
+    }
+
+    setOtpSent(true);
+    setInfo(`আপনার ইমেইলে (${emailCheck.value}) OTP কোড পাঠানো হয়েছে! Inbox বা Spam ফোল্ডার চেক করুন।`);
+  };
+
+  const handleVerifyOtp = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    const emailCheck = validateEmail(email);
+    if (!emailCheck.valid) {
+      setError(emailCheck.message);
+      return;
+    }
+
+    if (otp.trim().length < 6) {
+      setError('ইমেইলে পাওয়া ৬ ডিজিটের OTP কোডটি লিখুন।');
+      return;
+    }
+
+    setLoading(true);
+    const { error: verifyErr } = await supabase.auth.verifyOtp({
+      email: emailCheck.value,
+      token: otp.trim(),
+      type: 'email',
+    });
+    setLoading(false);
+
+    if (verifyErr) {
+      setError('OTP কোডটি সঠিক নয় বা মেয়াদ শেষ হয়ে গেছে। আবার চেষ্টা করুন।');
+      return;
+    }
+
+    if (mode === 'login') {
+      const existing = studentAccounts.find(
+        (acc) => (acc.email || '').toLowerCase() === emailCheck.value
+      );
       onLoginStudent({ ...existing, isReturning: true });
       onClose();
       return;
     }
 
-    // Register mode
-    if (existing) {
-      setError('এই মোবাইল নম্বরে ইতিমধ্যেই অ্যাকাউন্ট রয়েছে! অনুগ্রহ করে "লগইন" ট্যাব থেকে প্রবেশ করুন।');
-      return;
-    }
-
+    const mobCheck = validateBDMobile(mobile);
     const nameCheck = validateStudentName(name);
-    if (!nameCheck.valid) {
-      setError(nameCheck.message);
-      return;
-    }
-
-    if (!department.trim()) {
-      setError('অনুগ্রহ করে আপনার ডিপার্টমেন্ট (Department) নির্বাচন করুন।');
-      return;
-    }
-
-    setError('');
     onLoginStudent({
       userId: mobCheck.value,
       studentName: nameCheck.value,
       mobile: mobCheck.value,
       department: department.trim(),
-      password: password.trim(),
-      email: '',
+      email: emailCheck.value,
+      password: `otp-${Date.now()}`,
       district: department.trim(),
       isReturning: false,
     });
@@ -86,10 +153,10 @@ export function StudentAuthModal({
         <div className="flex items-start justify-between">
           <div>
             <h2 className="text-lg font-extrabold text-slate-900 font-bn">
-              স্টুডেন্ট প্যানেল লগইন
+              স্টুডেন্ট ইমেইল OTP লগইন
             </h2>
             <p className="mt-0.5 text-xs text-slate-500 font-bn">
-              ইউজার আইডি (মোবাইল নম্বর) ও পাসওয়ার্ড দিয়ে লগইন করুন। একবার অ্যাকাউন্ট করলে আর ২য় বার করতে হবে না।
+              জিমেইল / ইমেইলে ৬ ডিজিটের OTP কোড দিয়ে ভেরিফাই করে পরীক্ষা দিন। একবার অ্যাকাউন্ট হলেই আর করতে হবে না।
             </p>
           </div>
           <button
@@ -104,10 +171,7 @@ export function StudentAuthModal({
         <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
           <button
             type="button"
-            onClick={() => {
-              setMode('login');
-              setError('');
-            }}
+            onClick={() => resetFlow('login')}
             className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition font-bn ${
               mode === 'login' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'
             }`}
@@ -116,10 +180,7 @@ export function StudentAuthModal({
           </button>
           <button
             type="button"
-            onClick={() => {
-              setMode('register');
-              setError('');
-            }}
+            onClick={() => resetFlow('register')}
             className={`cursor-pointer rounded-lg py-2 text-xs font-bold transition font-bn ${
               mode === 'register' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'
             }`}
@@ -128,8 +189,8 @@ export function StudentAuthModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-          {mode === 'register' && (
+        <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="mt-5 space-y-3.5">
+          {mode === 'register' && !otpSent && (
             <>
               <div>
                 <label className="block text-xs font-bold text-slate-700 font-bn">
@@ -143,6 +204,22 @@ export function StudentAuthModal({
                     onChange={(e) => setName(e.target.value)}
                     placeholder="সঠিক নাম লিখুন"
                     className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-4 text-sm font-medium focus:border-emerald-600 focus:outline-none font-bn"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 font-bn">
+                  মোবাইল নম্বর (১১ সংখ্যা) *
+                </label>
+                <div className="relative mt-1">
+                  <Phone className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+                  <input
+                    type="tel"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value)}
+                    placeholder="017XXXXXXXX"
+                    className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-4 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
                   />
                 </div>
               </div>
@@ -171,35 +248,46 @@ export function StudentAuthModal({
 
           <div>
             <label className="block text-xs font-bold text-slate-700 font-bn">
-              ইউজার আইডি (১১ সংখ্যার মোবাইল নম্বর) *
+              ইমেইল / জিমেইল (OTP যাবে) *
             </label>
             <div className="relative mt-1">
-              <Phone className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+              <Mail className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
               <input
-                type="tel"
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value)}
-                placeholder="017XXXXXXXX"
-                className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-4 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
+                type="email"
+                value={email}
+                disabled={otpSent}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="yourname@gmail.com"
+                className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-4 text-sm font-medium focus:border-emerald-600 focus:outline-none disabled:bg-slate-100 font-en"
               />
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-slate-700 font-bn">
-              পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *
-            </label>
-            <div className="relative mt-1">
-              <KeyRound className="absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="আপনার পাসওয়ার্ড দিন"
-                className="w-full rounded-xl border border-slate-300 py-2.5 pl-10 pr-4 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
-              />
+          {otpSent && (
+            <div>
+              <label className="block text-xs font-bold text-slate-700 font-bn">
+                ইমেইলে প্রাপ্ত OTP কোড *
+              </label>
+              <div className="relative mt-1">
+                <KeyRound className="absolute left-3.5 top-3 h-4 w-4 text-emerald-600" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value)}
+                  placeholder="৬ ডিজিটের OTP লিখুন"
+                  autoFocus
+                  className="w-full rounded-xl border border-emerald-500 py-2.5 pl-10 pr-4 text-base font-extrabold tracking-widest focus:border-emerald-600 focus:outline-none font-en"
+                />
+              </div>
             </div>
-          </div>
+          )}
+
+          {info && (
+            <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 font-bn">
+              {info}
+            </div>
+          )}
 
           {error && (
             <div className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 font-bn">
@@ -209,10 +297,29 @@ export function StudentAuthModal({
 
           <button
             type="submit"
-            className="w-full cursor-pointer rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 font-bn"
+            disabled={loading}
+            className="w-full cursor-pointer rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60 font-bn"
           >
-            {mode === 'login' ? 'স্টুডেন্ট প্যানেলে প্রবেশ করুন' : 'অ্যাকাউন্ট তৈরি ও লগইন করুন'}
+            {loading
+              ? 'অপেক্ষা করুন...'
+              : otpSent
+              ? 'OTP যাচাই করে লগইন করুন ✓'
+              : 'ইমেইলে OTP কোড পাঠান'}
           </button>
+
+          {otpSent && (
+            <button
+              type="button"
+              onClick={() => {
+                setOtpSent(false);
+                setOtp('');
+                setInfo('');
+              }}
+              className="w-full cursor-pointer text-center text-xs font-bold text-slate-500 hover:text-emerald-700 font-bn"
+            >
+              ইমেইল পরিবর্তন / পুনরায় OTP পাঠান
+            </button>
+          )}
         </form>
       </div>
     </div>

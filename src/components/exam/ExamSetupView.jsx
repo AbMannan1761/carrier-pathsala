@@ -35,6 +35,12 @@ export function ExamSetupView({
   setStudentDistrict,
   studentEmail,
   setStudentEmail,
+  otpSent,
+  setOtpSent,
+  otpLoading,
+  otpInfo,
+  setOtpInfo,
+  onSendOtp,
   formError,
   setFormError,
   examMode,
@@ -202,6 +208,9 @@ export function ExamSetupView({
                       onClick={() => {
                         setAuthMode('login');
                         setFormError('');
+                        setOtpSent(false);
+                        setOtpInfo('');
+                        setStudentPassword('');
                       }}
                       className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold font-bn ${
                         authMode === 'login' ? 'bg-white text-emerald-700 shadow-sm' : 'text-slate-600'
@@ -214,6 +223,9 @@ export function ExamSetupView({
                       onClick={() => {
                         setAuthMode('register');
                         setFormError('');
+                        setOtpSent(false);
+                        setOtpInfo('');
+                        setStudentPassword('');
                       }}
                       className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold font-bn ${
                         authMode === 'register'
@@ -226,32 +238,36 @@ export function ExamSetupView({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 font-bn">
-                      ইউজার আইডি (১১ সংখ্যার মোবাইল নম্বর) *
-                    </label>
+                    <div className="flex items-center justify-between">
+                      <label className="block text-xs font-bold text-slate-700 font-bn">
+                        জিমেইল / ইমেইল (OTP এর জন্য) *
+                      </label>
+                      {otpSent && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOtpSent(false);
+                            setOtpInfo('');
+                            setStudentPassword('');
+                            setFormError('');
+                          }}
+                          className="cursor-pointer text-[11px] font-bold text-emerald-700 hover:underline font-bn"
+                        >
+                          ইমেইল পরিবর্তন
+                        </button>
+                      )}
+                    </div>
                     <input
-                      type="tel"
-                      value={studentMobile}
-                      onChange={(e) => setStudentMobile(e.target.value)}
-                      placeholder="017XXXXXXXX"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
+                      type="email"
+                      value={studentEmail}
+                      onChange={(e) => setStudentEmail(e.target.value)}
+                      disabled={otpSent}
+                      placeholder="example@gmail.com"
+                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold focus:border-emerald-600 focus:outline-none disabled:bg-slate-100 font-en"
                     />
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 font-bn">
-                      পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *
-                    </label>
-                    <input
-                      type="password"
-                      value={studentPassword}
-                      onChange={(e) => setStudentPassword(e.target.value)}
-                      placeholder="পাসওয়ার্ড লিখুন"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
-                    />
-                  </div>
-
-                  {authMode === 'register' && (
+                  {authMode === 'register' && !otpSent && (
                     <>
                       <div>
                         <label className="block text-xs font-bold text-slate-700 font-bn">
@@ -267,6 +283,18 @@ export function ExamSetupView({
                       </div>
 
                       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 font-bn">
+                            মোবাইল নম্বর (১১ সংখ্যা) *
+                          </label>
+                          <input
+                            type="tel"
+                            value={studentMobile}
+                            onChange={(e) => setStudentMobile(e.target.value)}
+                            placeholder="017XXXXXXXX"
+                            className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-bold focus:border-emerald-600 focus:outline-none font-en"
+                          />
+                        </div>
                         <div>
                           <label className="block text-xs font-bold text-slate-700 font-bn">
                             ডিপার্টমেন্ট (Department) *
@@ -286,18 +314,40 @@ export function ExamSetupView({
                             <option value="অন্যান্য (Other)">অন্যান্য (Other)</option>
                           </select>
                         </div>
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 font-bn">
-                            ইমেইল (ঐচ্ছিক)
-                          </label>
-                          <input
-                            type="email"
-                            value={studentEmail}
-                            onChange={(e) => setStudentEmail(e.target.value)}
-                            placeholder="name@email.com"
-                            className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium focus:border-emerald-600 focus:outline-none font-en"
-                          />
+                      </div>
+                    </>
+                  )}
+
+                  {otpSent && (
+                    <>
+                      {otpInfo && (
+                        <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 font-bn">
+                          {otpInfo}
                         </div>
+                      )}
+                      <div>
+                        <div className="flex items-center justify-between">
+                          <label className="block text-xs font-bold text-slate-700 font-bn">
+                            ৬ ডিজিটের OTP কোড *
+                          </label>
+                          <button
+                            type="button"
+                            onClick={onSendOtp}
+                            disabled={otpLoading}
+                            className="cursor-pointer text-[11px] font-bold text-emerald-700 hover:underline disabled:opacity-60 font-bn"
+                          >
+                            {otpLoading ? 'পাঠানো হচ্ছে...' : 'পুনরায় কোড পাঠান'}
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={studentPassword}
+                          onChange={(e) => setStudentPassword(e.target.value)}
+                          placeholder="ইমেইলে পাওয়া ৬ ডিজিটের কোড"
+                          className="mt-1 w-full rounded-xl border border-emerald-400 px-3.5 py-2 text-center text-base font-extrabold tracking-widest focus:border-emerald-600 focus:outline-none font-en"
+                        />
                       </div>
                     </>
                   )}
@@ -426,15 +476,21 @@ export function ExamSetupView({
               ) : (
                 <button
                   onClick={onStartExam}
-                  disabled={submittingStart}
+                  disabled={submittingStart || otpLoading}
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60 font-bn"
                 >
-                  {submittingStart ? (
+                  {submittingStart || otpLoading ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
                   ) : (
                     <Play className="h-5 w-5" />
                   )}
-                  <span>পরীক্ষা শুরু করুন ({selectedExam.questions.length}টি প্রশ্ন)</span>
+                  <span>
+                    {!studentAccount && !otpSent
+                      ? 'ইমেইলে OTP কোড পাঠান'
+                      : !studentAccount && otpSent
+                        ? 'OTP যাচাই করে পরীক্ষা শুরু করুন'
+                        : `পরীক্ষা শুরু করুন (${selectedExam.questions.length}টি প্রশ্ন)`}
+                  </span>
                 </button>
               )}
             </div>

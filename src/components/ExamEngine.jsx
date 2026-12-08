@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   checkStudentExamAttempt,
-  loginStudent,
+  loginStudentWithEmailOtp,
   registerStudent,
 } from '../services/platformApi';
 import { exportExamToCSV } from '../utils/questionParser';
-import { validateBDMobile, validateStudentName } from '../utils/validation';
+import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { validateBDMobile, validateEmail, validateStudentName } from '../utils/validation';
 import { ExamResultView } from './exam/ExamResultView';
 import { ExamRunnerView } from './exam/ExamRunnerView';
 import { ExamSetupView } from './exam/ExamSetupView';
@@ -77,6 +78,9 @@ export function ExamEngine({
     () => studentAccount?.department || studentAccount?.district || ''
   );
   const [studentPassword, setStudentPassword] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpLoading, setOtpLoading] = useState(false);
+  const [otpInfo, setOtpInfo] = useState('');
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [formError, setFormError] = useState('');
   const [examMode, setExamMode] = useState(() => initialSession?.examMode || 'exam');
@@ -279,6 +283,57 @@ export function ExamEngine({
     if (onSelectExamId) onSelectExamId(id);
   };
 
+  const handleSendExamOtp = async () => {
+    setFormError('');
+    setOtpInfo('');
+
+    const emailCheck = validateEmail(studentEmail);
+    if (!emailCheck.valid) {
+      setFormError(emailCheck.message);
+      return;
+    }
+
+    if (authMode === 'register') {
+      const mobCheck = validateBDMobile(studentMobile);
+      if (!mobCheck.valid) {
+        setFormError(mobCheck.message);
+        return;
+      }
+      const nameCheck = validateStudentName(studentName);
+      if (!nameCheck.valid) {
+        setFormError(nameCheck.message);
+        return;
+      }
+      if (!studentDistrict.trim()) {
+        setFormError('অনুগ্রহ করে আপনার ডিপার্টমেন্ট (Department) নির্বাচন করুন।');
+        return;
+      }
+    }
+
+    if (!isSupabaseConfigured || !supabase) {
+      setFormError('OTP পাঠানোর জন্য Supabase কানেকশন প্রয়োজন।');
+      return;
+    }
+
+    setOtpLoading(true);
+    try {
+      const { error: otpErr } = await supabase.auth.signInWithOtp({
+        email: emailCheck.value,
+        options: { shouldCreateUser: true },
+      });
+      if (otpErr) {
+        setFormError(`OTP পাঠানো যায়নি: ${otpErr.message}`);
+        return;
+      }
+      setOtpSent(true);
+      setOtpInfo(
+        `আপনার ইমেইলে (${emailCheck.value}) ৬ ডিজিটের OTP কোড পাঠানো হয়েছে! Inbox বা Spam ফোল্ডার চেক করুন।`
+      );
+    } finally {
+      setOtpLoading(false);
+    }
+  };
+
   const handleStartExam = async () => {
     const currentSchedule = getExamScheduleStatus(selectedExam, Date.now());
     if (role !== 'teacher' && currentSchedule.isLocked) {
@@ -291,26 +346,51 @@ export function ExamEngine({
     }
     let activeStudent = studentAccount;
     setFormError('');
+
+    if (!activeStudent && !otpSent) {
+      await handleSendExamOtp();
+      return;
+    }
+
     setSubmittingStart(true);
 
     try {
       if (!activeStudent) {
-        const mobCheck = validateBDMobile(studentMobile);
-        if (!mobCheck.valid) {
-          setFormError(mobCheck.message);
+        const emailCheck = validateEmail(studentEmail);
+        if (!emailCheck.valid) {
+          setFormError(emailCheck.message);
           return;
         }
-        if (studentPassword.trim().length < 4) {
-          setFormError('পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।');
+        if (studentPassword.trim().length < 6) {
+          setFormError('ইমেইলে পাওয়া ৬ ডিজিটের OTP কোডটি লিখুন।');
+          return;
+        }
+        if (!isSupabaseConfigured || !supabase) {
+          setFormError('OTP ভেরিফাই করার জন্য Supabase কানেকশন প্রয়োজন।');
+          return;
+        }
+
+        const { data: verifyData, error: verifyErr } = await supabase.auth.verifyOtp({
+          email: emailCheck.value,
+          token: studentPassword.trim(),
+          type: 'email',
+        });
+        if (verifyErr) {
+          setFormError('OTP কোডটি সঠিক নয় বা মেয়াদ শেষ হয়ে গেছে। আবার চেষ্টা করুন।');
           return;
         }
 
         if (authMode === 'login') {
-          activeStudent = await loginStudent({
-            mobile: mobCheck.value,
-            password: studentPassword.trim(),
+          activeStudent = await loginStudentWithEmailOtp({
+            email: emailCheck.value,
+            userMetadata: verifyData?.user?.user_metadata || {},
           });
         } else {
+          const mobCheck = validateBDMobile(studentMobile);
+          if (!mobCheck.valid) {
+            setFormError(mobCheck.message);
+            return;
+          }
           const nameCheck = validateStudentName(studentName);
           if (!nameCheck.valid) {
             setFormError(nameCheck.message);
@@ -320,18 +400,32 @@ export function ExamEngine({
             setFormError('অনুগ্রহ করে আপনার ডিপার্টমেন্ট (Department) নির্বাচন করুন।');
             return;
           }
+
+          await supabase.auth
+            .updateUser({
+              data: {
+                studentName: nameCheck.value,
+                mobile: mobCheck.value,
+                department: studentDistrict.trim(),
+                district: studentDistrict.trim(),
+              },
+            })
+            .catch(() => {});
+
           activeStudent = await registerStudent({
             mobile: mobCheck.value,
-            password: studentPassword.trim(),
+            password: `otp-${Date.now()}`,
             studentName: nameCheck.value,
             department: studentDistrict.trim(),
-            email: studentEmail.trim(),
+            email: emailCheck.value,
             examId: selectedExam.id,
             examTitle: selectedExam.title,
           });
         }
 
         setStudentPassword('');
+        setOtpSent(false);
+        setOtpInfo('');
         if (onAuthenticatedStudent) {
           onAuthenticatedStudent(activeStudent);
         }
@@ -435,6 +529,12 @@ export function ExamEngine({
         setStudentDistrict={setStudentDistrict}
         studentEmail={studentEmail}
         setStudentEmail={setStudentEmail}
+        otpSent={otpSent}
+        setOtpSent={setOtpSent}
+        otpLoading={otpLoading}
+        otpInfo={otpInfo}
+        setOtpInfo={setOtpInfo}
+        onSendOtp={handleSendExamOtp}
         formError={formError}
         setFormError={setFormError}
         examMode={examMode}
