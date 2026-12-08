@@ -1,6 +1,8 @@
 import React from 'react';
 import { Logo } from './Logo';
 
+const CURRENT_YEAR = new Date().getFullYear();
+
 export function Footer({ onNavigate }) {
   return (
     <footer className="mt-auto border-t border-slate-200 bg-slate-950 text-slate-300">
@@ -70,7 +72,7 @@ export function Footer({ onNavigate }) {
       </div>
 
       <div className="border-t border-slate-800 py-4 text-center text-xs text-slate-500 font-en">
-        © {new Date().getFullYear()} Career Pathshala (ক্যারিয়ার পাঠশালা). All rights reserved.
+        © {CURRENT_YEAR} Career Pathshala (ক্যারিয়ার পাঠশালা). All rights reserved.
       </div>
     </footer>
   );

@@ -10,7 +10,6 @@ import {
   Menu,
   ShieldCheck,
   User,
-  UserCheck,
   X,
 } from 'lucide-react';
 import { Logo } from './Logo';

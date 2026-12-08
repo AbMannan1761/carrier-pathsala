@@ -98,7 +98,7 @@ export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
     }
 
     const ansMatch = line.match(
-      /^(?:সঠিক\s*)?(?:উত্তর|Answer)\s*[:：ঃ]\s*\(?([কখগঘABCDabcd])[.)]?\s*(.*)$/i
+      /^(?:সঠিক\s*)?(?:উত্তর|Answer)\s*(?:[:：]|ঃ)\s*\(?([কখগঘABCDabcd])[.)]?\s*(.*)$/i
     );
     if (ansMatch && current) {
       const key = ansMatch[1];
@@ -106,7 +106,7 @@ export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
         current.correctIndex = OPTION_MAP[key];
       }
       const rest = ansMatch[2] || '';
-      const expParts = rest.split(/ব্যাখ্যা\s*[:：ঃ]|Explanation\s*[:：]/i);
+      const expParts = rest.split(/ব্যাখ্যা\s*(?:[:：]|ঃ)|Explanation\s*[:：]/i);
       if (expParts.length > 1) {
         current.explanation = expParts[1].trim();
       }

@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
 
+const AD_DISMISSED_KEY = 'cp_ad_poster_dismissed';
+
 export function FloatingAdPoster() {
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(
+    () => sessionStorage.getItem(AD_DISMISSED_KEY) !== 'true'
+  );
 
   if (!visible) return null;
 
@@ -14,6 +18,7 @@ export function FloatingAdPoster() {
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
+            sessionStorage.setItem(AD_DISMISSED_KEY, 'true');
             setVisible(false);
           }}
           aria-label="পোস্টার বন্ধ করুন"
