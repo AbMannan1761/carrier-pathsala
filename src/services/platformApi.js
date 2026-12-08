@@ -193,6 +193,9 @@ export async function fetchInitialPublicData() {
   };
 }
 
+const PUBLIC_STATS_CACHE_KEY = 'cp_public_stats_cache_v1';
+const PUBLIC_STATS_TTL_MS = 60_000; // 60s client-side TTL cache
+
 export async function fetchAndRecordPublicStats() {
   let shouldIncrement = false;
   try {
@@ -204,16 +207,26 @@ export async function fetchAndRecordPublicStats() {
     shouldIncrement = false;
   }
 
+  // Serve from client-side TTL cache if session visit was already recorded
+  if (!shouldIncrement) {
+    const cached = readJson(PUBLIC_STATS_CACHE_KEY, null);
+    if (cached?.data && Date.now() - Number(cached.ts || 0) < PUBLIC_STATS_TTL_MS) {
+      return cached.data;
+    }
+  }
+
   if (isSupabaseConfigured && supabase) {
     const { data, error } = await supabase.rpc('cp_get_and_record_public_stats', {
       p_increment_visit: shouldIncrement,
     });
     if (!error && data) {
-      return {
+      const stats = {
         totalVisits: Number(data.totalVisits || 0),
         totalExamsTaken: Number(data.totalExamsTaken || 0),
         totalRegistrations: Number(data.totalRegistrations || 0),
       };
+      writeJson(PUBLIC_STATS_CACHE_KEY, { ts: Date.now(), data: stats });
+      return stats;
     }
 
     // Fallback count query if SQL RPC hasn't been executed yet
