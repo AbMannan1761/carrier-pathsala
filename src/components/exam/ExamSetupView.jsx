@@ -168,7 +168,7 @@ export function ExamSetupView({
                   }
                   return (
                     <div className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-bold text-rose-700 font-bn">
-                      🔒 পরীক্ষার সময় শেষ • পরবর্তী এক্সামের জন্য অপেক্ষা করুন
+                      🔒 পরীক্ষাটি এখন সচল নয় • পরীক্ষার সময়সীমা শেষ
                     </div>
                   );
                 })()}
@@ -444,7 +444,7 @@ export function ExamSetupView({
                   )}
                   {scheduleStatus.phase === 'ended' && (
                     <div className="text-xs font-extrabold">
-                      🔒 পরীক্ষার সময় শেষ। পরবর্তী এক্সামের জন্য অপেক্ষা করুন।
+                      🔒 পরীক্ষাটি এখন সচল নয় — পরীক্ষার সময়সীমা শেষ হয়ে গেছে।
                     </div>
                   )}
                 </div>
@@ -470,7 +470,7 @@ export function ExamSetupView({
                   <span>
                     {scheduleStatus.phase === 'upcoming'
                       ? 'নির্ধারিত সময়ে পরীক্ষা শুরু হবে (অপেক্ষা করুন)'
-                      : 'পরীক্ষার সময় শেষ • পোর্টাল বন্ধ'}
+                      : 'পরীক্ষাটি এখন সচল নয় • সময়সীমা শেষ'}
                   </span>
                 </button>
               ) : (

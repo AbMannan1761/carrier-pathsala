@@ -8,6 +8,7 @@ import {
   Clock,
   FileSpreadsheet,
   GraduationCap,
+  Lock,
   Share2,
   Sparkles,
   TrendingUp,
@@ -46,6 +47,7 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
     };
   };
   const [copiedExamId, setCopiedExamId] = useState('');
+  const [blockedNoticeId, setBlockedNoticeId] = useState('');
 
   const handleCopyExamLink = async (examId) => {
     try {
@@ -218,17 +220,41 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
               </div>
 
               <div className="mt-6 flex items-center gap-2">
-                <button
-                  onClick={() => onStartExam(ex.id)}
-                  className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition font-bn ${
-                    idx === 0
-                      ? 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
-                      : 'bg-slate-900 text-white hover:bg-emerald-600'
-                  }`}
-                >
-                  <span>পরীক্ষা দিন</span>
-                  <ArrowRight className="h-4 w-4" />
-                </button>
+                {(() => {
+                  const schedule = getExamScheduleStatus(ex, nowMs);
+                  const isEnded = schedule.isLocked && schedule.phase === 'ended';
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (isEnded) {
+                          setBlockedNoticeId(ex.id);
+                          return;
+                        }
+                        onStartExam(ex.id);
+                      }}
+                      className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition font-bn ${
+                        isEnded
+                          ? 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                          : idx === 0
+                            ? 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
+                            : 'bg-slate-900 text-white hover:bg-emerald-600'
+                      }`}
+                    >
+                      {isEnded ? (
+                        <>
+                          <Lock className="h-4 w-4" />
+                          <span>পরীক্ষাটি এখন সচল নয়</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>পরীক্ষা দিন</span>
+                          <ArrowRight className="h-4 w-4" />
+                        </>
+                      )}
+                    </button>
+                  );
+                })()}
                 <button
                   type="button"
                   onClick={() => handleCopyExamLink(ex.id)}
@@ -242,6 +268,11 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
                   )}
                 </button>
               </div>
+              {blockedNoticeId === ex.id && (
+                <div className="mt-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 font-bn">
+                  🔒 পরীক্ষাটি এখন সচল নয় — নির্ধারিত পরীক্ষার সময়সীমা শেষ হয়ে গেছে।
+                </div>
+              )}
             </div>
           ))}
         </div>

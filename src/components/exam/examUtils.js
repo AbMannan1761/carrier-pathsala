@@ -28,42 +28,65 @@ export function formatCountdownCompact(ms) {
 }
 
 export function getExamScheduleStatus(exam, nowMs = Date.now()) {
-  if (!exam?.startTimeISO || !exam?.endTimeISO) {
+  const hasStart = Boolean(exam?.startTimeISO);
+  const hasEnd = Boolean(exam?.endTimeISO);
+  if (!hasStart && !hasEnd) {
     return { hasSchedule: false, phase: 'open', isLocked: false, remainingMs: 0 };
   }
-  const startMs = new Date(exam.startTimeISO).getTime();
-  const endMs = new Date(exam.endTimeISO).getTime();
-  if (Number.isNaN(startMs) || Number.isNaN(endMs)) {
-    return { hasSchedule: false, phase: 'open', isLocked: false, remainingMs: 0 };
-  }
-  if (nowMs < startMs) {
+  const startMs = hasStart ? new Date(exam.startTimeISO).getTime() : NaN;
+  const endMs = hasEnd ? new Date(exam.endTimeISO).getTime() : NaN;
+
+  if (hasStart && hasEnd && !Number.isNaN(startMs) && !Number.isNaN(endMs)) {
+    if (nowMs < startMs) {
+      return {
+        hasSchedule: true,
+        phase: 'upcoming',
+        isLocked: true,
+        remainingMs: startMs - nowMs,
+        startMs,
+        endMs,
+      };
+    }
+    if (nowMs < endMs) {
+      return {
+        hasSchedule: true,
+        phase: 'live',
+        isLocked: false,
+        remainingMs: endMs - nowMs,
+        startMs,
+        endMs,
+      };
+    }
     return {
       hasSchedule: true,
-      phase: 'upcoming',
+      phase: 'ended',
       isLocked: true,
-      remainingMs: startMs - nowMs,
+      remainingMs: 0,
       startMs,
       endMs,
     };
   }
-  if (nowMs < endMs) {
+
+  if (hasEnd && !Number.isNaN(endMs)) {
+    if (nowMs >= endMs) {
+      return {
+        hasSchedule: true,
+        phase: 'ended',
+        isLocked: true,
+        remainingMs: 0,
+        endMs,
+      };
+    }
     return {
       hasSchedule: true,
       phase: 'live',
       isLocked: false,
       remainingMs: endMs - nowMs,
-      startMs,
       endMs,
     };
   }
-  return {
-    hasSchedule: true,
-    phase: 'ended',
-    isLocked: true,
-    remainingMs: 0,
-    startMs,
-    endMs,
-  };
+
+  return { hasSchedule: false, phase: 'open', isLocked: false, remainingMs: 0 };
 }
 
 export function computeResultMetrics(activeQuestions, answers, selectedExam, negativeMark) {
