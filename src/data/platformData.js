@@ -1,7 +1,21 @@
 import lgedQuestions from './lgedQuestions.json';
 import caabModel1Questions from './caabModel1.json';
+import caabModel2Questions from './caabModel2.json';
 
 export const DEFAULT_EXAMS = [
+  {
+    id: 'caab-model-2',
+    title: 'CAAB MODEL-2 (ইংরেজি / English)',
+    subtitle: 'CAAB ফ্রী অনলাইন মডেল টেস্ট • বুধবার, ৯ই ডিসেম্বর ২০২৬ (রাত ৮টা – রাত ১২টা)',
+    category: 'CAAB',
+    examWindow: 'বুধবার, ৯ই ডিসেম্বর ২০২৬ • রাত ৮:০০ টা – রাত ১২:০০ টা',
+    durationMinutes: 25,
+    positiveMark: 1,
+    negativeMark: 0,
+    passPercentage: 50,
+    isFeatured: true,
+    questions: caabModel2Questions,
+  },
   {
     id: 'caab-model-1',
     title: 'CAAB MODEL-1 (বাংলা ব্যাকরণ ও সাহিত্য)',

@@ -1,0 +1,652 @@
+[
+  {
+    "id": 1,
+    "question": "We have ____us including people , houses, water, air etc. is called environment .",
+    "options": [
+      "in",
+      "with",
+      "around",
+      "of"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 2,
+    "question": "She went to New Market____",
+    "options": [
+      "on feet",
+      "on foot",
+      "by walking",
+      "by foot"
+    ],
+    "correctIndex": 0,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 3,
+    "question": "I spent ____ with the patient .",
+    "options": [
+      "some time",
+      "sometime",
+      "some times",
+      "sometimes"
+    ],
+    "correctIndex": 0,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 4,
+    "question": "The new school is going to be ____ next week .",
+    "options": [
+      "open",
+      "opened",
+      "opens",
+      "opening"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 5,
+    "question": "The past form of ‘buy’ is _____",
+    "options": [
+      "bught",
+      "buyed",
+      "brought",
+      "bought"
+    ],
+    "correctIndex": 3,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 6,
+    "question": "Which of the following is a verb ?",
+    "options": [
+      "Apparent",
+      "Appertain",
+      "Applause",
+      "Appertizer"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 7,
+    "question": "The word “vital” is a/an _____",
+    "options": [
+      "Noun",
+      "Adjective",
+      "Adverb",
+      "verb"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 8,
+    "question": "Nobody ever goes to see her . What kind of pronoun is “nobody” in the sentence .",
+    "options": [
+      "distributive",
+      "indefinite",
+      "possessive",
+      "relative"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 9,
+    "question": "Which is the correct spelling ?",
+    "options": [
+      "canden",
+      "condem",
+      "condemn",
+      "condemme"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 10,
+    "question": "Which one is the correct spelling ?",
+    "options": [
+      "accessible",
+      "acesible",
+      "accessible",
+      "acsecible"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 11,
+    "question": "“At random” means ____",
+    "options": [
+      "deliberately",
+      "intentionally",
+      "haphazardly",
+      "uncertainly"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 12,
+    "question": "‘Venerate’ means _____",
+    "options": [
+      "defame",
+      "abuse",
+      "respect",
+      "accuse"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 13,
+    "question": "‘Niche’ means ______",
+    "options": [
+      "surface",
+      "centre",
+      "edge",
+      "hollow"
+    ],
+    "correctIndex": 3,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 14,
+    "question": "Find out the synonym of the word : ‘Scorch’",
+    "options": [
+      "fire",
+      "char",
+      "scald",
+      "burn"
+    ],
+    "correctIndex": 3,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 15,
+    "question": "All collective nouns are ___ gender .",
+    "options": [
+      "masculine",
+      "feminine",
+      "common",
+      "neuter"
+    ],
+    "correctIndex": 3,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 16,
+    "question": "Synonym of the word ‘Anomaly’ is ______",
+    "options": [
+      "Abnormal",
+      "Ambiguity",
+      "Irregularity",
+      "Mixed"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 17,
+    "question": "Choose the word which never has a plural .",
+    "options": [
+      "mouse",
+      "intention",
+      "women",
+      "information"
+    ],
+    "correctIndex": 3,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 18,
+    "question": "He prefers ____European country for spending his vacation .",
+    "options": [
+      "an",
+      "a",
+      "the",
+      "no article is required"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 19,
+    "question": "There’s been ____ accident .",
+    "options": [
+      "a",
+      "an",
+      "the",
+      "no article needed"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 20,
+    "question": "He did not give me _____ .",
+    "options": [
+      "more advice",
+      "much advice",
+      "many advice",
+      "many advices"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 21,
+    "question": "I need ___milk .",
+    "options": [
+      "a few",
+      "a little",
+      "a hot",
+      "a lot"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 22,
+    "question": "Tamara speaks very ____Russian, but she knows ____words.",
+    "options": [
+      "little, a little",
+      "little, a few",
+      "few, little",
+      "a few, few"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 23,
+    "question": "Which word is correct ?",
+    "options": [
+      "Furnitures",
+      "Informations",
+      "Sceneries",
+      "Proceeds"
+    ],
+    "correctIndex": 3,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 24,
+    "question": "Which one of the following is an example of proper noun ?",
+    "options": [
+      "The police",
+      "Car",
+      "Bangladesh",
+      "Family"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 25,
+    "question": "Fraility thy name is women . Here ‘Fraility’ is ___",
+    "options": [
+      "A noun",
+      "An adjective",
+      "An adverb",
+      "A verb"
+    ],
+    "correctIndex": 0,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 26,
+    "question": "Identify the feminine gender :",
+    "options": [
+      "buck",
+      "bitch",
+      "groom",
+      "actor"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 27,
+    "question": "Which one of the following words is in singular form?",
+    "options": [
+      "agenda",
+      "oases",
+      "radius",
+      "formulae"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 28,
+    "question": "Eight men were concerned ___ the plot .",
+    "options": [
+      "at",
+      "with",
+      "in",
+      "for"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 29,
+    "question": "What are you annoyed ___?",
+    "options": [
+      "at",
+      "by",
+      "with",
+      "to"
+    ],
+    "correctIndex": 0,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 30,
+    "question": "He crossed the broken bridge __warning .",
+    "options": [
+      "about",
+      "though",
+      "on",
+      "in spite of"
+    ],
+    "correctIndex": 3,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 31,
+    "question": "He is poor ____ honest .",
+    "options": [
+      "or",
+      "but",
+      "and",
+      "honest"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 32,
+    "question": "The streets would be wet, if it _____ .",
+    "options": [
+      "rains",
+      "rained",
+      "has rained",
+      "had rained"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 33,
+    "question": "‘Worse’ শব্দটি Adjective এর কোন  degree?",
+    "options": [
+      "Positive",
+      "Comparative",
+      "Superlative",
+      "Assertive"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 34,
+    "question": "A hundred taka ___ all that he wants .",
+    "options": [
+      "was",
+      "were",
+      "is",
+      "are"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 35,
+    "question": "Which one in the correct indirect narration ? “Why have you beaten my dog ?” he said to me .",
+    "options": [
+      "He demanded me why had I beaten his dog .",
+      "He asked me why I have had beaten his dog .",
+      "He enquired me why had I had beaten his dog .",
+      "He demanded of me why I had beaten his dog ."
+    ],
+    "correctIndex": 3,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 36,
+    "question": "“Man is mortal” which one is Negative sentence of it ___",
+    "options": [
+      "Man is not mortal",
+      "No man is immortal",
+      "Man is immortal",
+      "No man is mortal"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 37,
+    "question": "“ All for Love” is a drama written by ___",
+    "options": [
+      "Jhon Dryden",
+      "William Congreve",
+      "Jhon Bunyan",
+      "Francis Bacon"
+    ],
+    "correctIndex": 0,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 38,
+    "question": "Fill in the blank . ‘____’ is Shakespeare’s last play .",
+    "options": [
+      "As you like it",
+      "Macbeth",
+      "Tempest",
+      "Othello"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 39,
+    "question": "The rainbow is ____",
+    "options": [
+      "a poem by Wordsworth",
+      "a short story by Somerset Maugham",
+      "a novel by D. H. Lawrence",
+      "a verse by Colerdge"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 40,
+    "question": "Who is an essayist ?",
+    "options": [
+      "J. S. Mill",
+      "Charles Dickens",
+      "W. H. Newman",
+      "Francis Bacon"
+    ],
+    "correctIndex": 3,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 41,
+    "question": "The verb of simplification is ___",
+    "options": [
+      "simply",
+      "simple",
+      "simplify",
+      "similar"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 42,
+    "question": "The verb form of ‘Necessity’___",
+    "options": [
+      "Necessary",
+      "Necessitate",
+      "Necesiate",
+      "Necessarily"
+    ],
+    "correctIndex": 1,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 43,
+    "question": "“Know thyself” is written by____",
+    "options": [
+      "Aristotle",
+      "Plato",
+      "Socrates",
+      "Homer"
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 44,
+    "question": "Choose the correct sentence .",
+    "options": [
+      "Everybody have gone there",
+      "Everybody are gone there .",
+      "Everybody has gone there .",
+      "Everybody has went there ."
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 45,
+    "question": "Which of the following sentences is correct?",
+    "options": [
+      "I, you and he are present .",
+      "You, he and I am present.",
+      "You, he and I are present .",
+      "He, you and I am present ."
+    ],
+    "correctIndex": 2,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 46,
+    "question": "FRUGAL: MISERLY : :",
+    "options": [
+      "Confident : Arrogant",
+      "Courageous : Pugnacious",
+      "Famous : Aggressive",
+      "Rash : Foolhardy"
+    ],
+    "correctIndex": 0,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 47,
+    "question": "The correct translation of - ’সে অঙ্কে কাঁচা’ is-",
+    "options": [
+      "He is weak in mathematics .",
+      "He is bad in mathematics .",
+      "He is backward in mathematics .",
+      "He is row in mathematics ."
+    ],
+    "correctIndex": 0,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 48,
+    "question": "লাইনটি কেটে দাও ___",
+    "options": [
+      "Cut the line",
+      "Cross the line",
+      "Give up the line",
+      "Pen through the line"
+    ],
+    "correctIndex": 3,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 49,
+    "question": "AFTER : BEFORE",
+    "options": [
+      "successor : predecessor",
+      "first : second",
+      "contemporary : historic",
+      "present : past"
+    ],
+    "correctIndex": 0,
+    "explanation": "",
+    "category": "English"
+  },
+  {
+    "id": 50,
+    "question": "I look forward ___your letter.",
+    "options": [
+      "to receive",
+      "to have reveived",
+      "to be received",
+      "to receiving"
+    ],
+    "correctIndex": 3,
+    "explanation": "",
+    "category": "English"
+  }
+]
