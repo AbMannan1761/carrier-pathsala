@@ -1304,3 +1304,58 @@ grant execute on function public.cp_admin_get_registrations(text, text, integer,
 grant execute on function public.cp_admin_clear_registrations(text) to anon, authenticated;
 grant execute on function public.cp_admin_get_results(text, text, text, integer, integer) to anon, authenticated;
 grant execute on function public.cp_admin_clear_results(text) to anon, authenticated;
+
+-- 6. Real-time Site Statistics (Visits, Exams Taken, Registrations)
+create table if not exists public.site_stats (
+  id text primary key,
+  visit_count bigint not null default 0,
+  updated_at timestamptz default now()
+);
+
+alter table public.site_stats enable row level security;
+revoke all on public.site_stats from anon, authenticated;
+
+insert into public.site_stats (id, visit_count)
+values ('global', 1)
+on conflict (id) do nothing;
+
+create or replace function public.cp_get_and_record_public_stats(
+  p_increment_visit boolean default true
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_visits bigint;
+  v_exams bigint;
+  v_regs bigint;
+begin
+  if coalesce(p_increment_visit, true) then
+    insert into public.site_stats (id, visit_count, updated_at)
+    values ('global', 1, now())
+    on conflict (id) do update
+      set visit_count = public.site_stats.visit_count + 1,
+          updated_at = now()
+    returning visit_count into v_visits;
+  else
+    select coalesce(visit_count, 0) into v_visits
+    from public.site_stats
+    where id = 'global';
+    v_visits := coalesce(v_visits, 0);
+  end if;
+
+  select count(*) into v_exams from public.exam_results;
+  select count(*) into v_regs from public.examinee_registrations;
+
+  return jsonb_build_object(
+    'totalVisits', coalesce(v_visits, 0),
+    'totalExamsTaken', coalesce(v_exams, 0),
+    'totalRegistrations', coalesce(v_regs, 0)
+  );
+end;
+$$;
+
+revoke all on function public.cp_get_and_record_public_stats(boolean) from public;
+grant execute on function public.cp_get_and_record_public_stats(boolean) to anon, authenticated;

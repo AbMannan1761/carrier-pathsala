@@ -193,6 +193,65 @@ export async function fetchInitialPublicData() {
   };
 }
 
+export async function fetchAndRecordPublicStats() {
+  let shouldIncrement = false;
+  try {
+    if (!sessionStorage.getItem('cp_visit_recorded')) {
+      shouldIncrement = true;
+      sessionStorage.setItem('cp_visit_recorded', '1');
+    }
+  } catch {
+    shouldIncrement = false;
+  }
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_get_and_record_public_stats', {
+      p_increment_visit: shouldIncrement,
+    });
+    if (!error && data) {
+      return {
+        totalVisits: Number(data.totalVisits || 0),
+        totalExamsTaken: Number(data.totalExamsTaken || 0),
+        totalRegistrations: Number(data.totalRegistrations || 0),
+      };
+    }
+
+    // Fallback count query if SQL RPC hasn't been executed yet
+    try {
+      const [examsRes, regsRes] = await Promise.all([
+        supabase.from('exam_results').select('id', { count: 'exact', head: true }),
+        supabase.from('examinee_registrations').select('id', { count: 'exact', head: true }),
+      ]);
+      const localVisits = Number(localStorage.getItem('cp_local_visits') || '0') + (shouldIncrement ? 1 : 0);
+      if (shouldIncrement) localStorage.setItem('cp_local_visits', String(localVisits));
+      return {
+        totalVisits: localVisits,
+        totalExamsTaken: Number(examsRes.count || 0),
+        totalRegistrations: Number(regsRes.count || 0),
+      };
+    } catch {
+      // Fall through to local
+    }
+  }
+
+  const localVisits =
+    Number(localStorage.getItem('cp_local_visits') || '0') + (shouldIncrement ? 1 : 0);
+  if (shouldIncrement) {
+    try {
+      localStorage.setItem('cp_local_visits', String(localVisits));
+    } catch {
+      // Ignore
+    }
+  }
+  const results = readJson(LOCAL_KEYS.results, []);
+  const regs = readJson(LOCAL_KEYS.registrations, []);
+  return {
+    totalVisits: localVisits,
+    totalExamsTaken: results.length,
+    totalRegistrations: regs.length,
+  };
+}
+
 // ============================================================================
 // Session Restoration & Logout
 // ============================================================================

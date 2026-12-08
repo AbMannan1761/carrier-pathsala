@@ -6,6 +6,7 @@ import {
   Check,
   ClipboardCheck,
   Clock,
+  Eye,
   FileSpreadsheet,
   GraduationCap,
   Lock,
@@ -15,17 +16,70 @@ import {
   Users,
 } from 'lucide-react';
 import { COURSES } from '../data/platformData';
+import { fetchAndRecordPublicStats } from '../services/platformApi';
 import { buildShareableExamUrl, copyTextToClipboard } from '../utils/router';
 import { formatCountdownCompact, getExamScheduleStatus } from './exam/examUtils';
 import { ScheduleLockModal } from './exam/ScheduleLockModal';
 
+function useCountUp(target, durationMs = 1400) {
+  const [value, setValue] = useState(0);
+
+  useEffect(() => {
+    const end = Math.max(0, Number(target) || 0);
+    if (end === 0) {
+      setValue(0);
+      return;
+    }
+    const start = 1;
+    const startTime = performance.now();
+    let rafId = 0;
+
+    const tick = (now) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(1, elapsed / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      const current = Math.round(start + (end - start) * eased);
+      setValue(current);
+      if (progress < 1) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [target, durationMs]);
+
+  return value;
+}
+
 export function HomeView({ exams = [], onStartExam, onNavigate }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [siteStats, setSiteStats] = useState({
+    totalVisits: 0,
+    totalExamsTaken: 0,
+    totalRegistrations: 0,
+  });
 
   useEffect(() => {
     const t = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchAndRecordPublicStats()
+      .then((res) => {
+        if (active && res) setSiteStats(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const animatedVisits = useCountUp(siteStats.totalVisits);
+  const animatedExams = useCountUp(siteStats.totalExamsTaken);
+  const animatedRegs = useCountUp(siteStats.totalRegistrations);
 
   const getScheduleBadge = (ex) => {
     const status = getExamScheduleStatus(ex, nowMs);
@@ -110,29 +164,32 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
               </button>
             </div>
 
-            <div className="mx-auto grid max-w-lg grid-cols-3 gap-3 border-t border-white/15 pt-5 sm:gap-4">
-              <div>
-                <div className="text-lg font-extrabold text-amber-300 sm:text-2xl font-en">
-                  12,500+
+            <div className="mx-auto grid max-w-2xl grid-cols-3 gap-3 border-t border-white/15 pt-5 sm:gap-4">
+              <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-3 backdrop-blur-xs">
+                <div className="flex items-center justify-center gap-1.5 text-lg font-extrabold text-amber-300 sm:text-2xl font-en">
+                  <Eye className="h-4 w-4 text-emerald-300 sm:h-5 sm:w-5" />
+                  <span>{animatedVisits.toLocaleString('en-US')}</span>
                 </div>
-                <div className="text-[11px] text-emerald-100/80 sm:text-xs font-bn">
-                  সক্রিয় শিক্ষার্থী
-                </div>
-              </div>
-              <div>
-                <div className="text-lg font-extrabold text-amber-300 sm:text-2xl font-en">
-                  {exams.length}+ Sets
-                </div>
-                <div className="text-[11px] text-emerald-100/80 sm:text-xs font-bn">
-                  লাইভ মডেল টেস্ট
+                <div className="mt-0.5 text-[11px] font-semibold text-emerald-100/90 sm:text-xs font-bn">
+                  মোট ওয়েবসাইট ভিজিটর
                 </div>
               </div>
-              <div>
-                <div className="text-lg font-extrabold text-amber-300 sm:text-2xl font-en">
-                  100% Free
+              <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-3 backdrop-blur-xs">
+                <div className="flex items-center justify-center gap-1.5 text-lg font-extrabold text-amber-300 sm:text-2xl font-en">
+                  <ClipboardCheck className="h-4 w-4 text-emerald-300 sm:h-5 sm:w-5" />
+                  <span>{animatedExams.toLocaleString('en-US')}</span>
                 </div>
-                <div className="text-[11px] text-emerald-100/80 sm:text-xs font-bn">
-                  CAAB ও ফ্রী পরীক্ষা
+                <div className="mt-0.5 text-[11px] font-semibold text-emerald-100/90 sm:text-xs font-bn">
+                  পরীক্ষায় অংশগ্রহণ
+                </div>
+              </div>
+              <div className="rounded-2xl border border-white/15 bg-white/10 px-3 py-3 backdrop-blur-xs">
+                <div className="flex items-center justify-center gap-1.5 text-lg font-extrabold text-amber-300 sm:text-2xl font-en">
+                  <Users className="h-4 w-4 text-emerald-300 sm:h-5 sm:w-5" />
+                  <span>{animatedRegs.toLocaleString('en-US')}</span>
+                </div>
+                <div className="mt-0.5 text-[11px] font-semibold text-emerald-100/90 sm:text-xs font-bn">
+                  নিবন্ধিত শিক্ষার্থী
                 </div>
               </div>
             </div>

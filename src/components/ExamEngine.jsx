@@ -591,6 +591,7 @@ export function ExamEngine({
     <ExamResultView
       selectedExam={selectedExam}
       studentName={studentAccount?.studentName || studentName || 'শিক্ষার্থী'}
+      studentEmail={studentAccount?.email || studentEmail || ''}
       activeQuestions={activeQuestions}
       answers={answers}
       negativeMark={negativeMark}
