@@ -47,6 +47,7 @@ export function ExamSetupView({
   otpLoading,
   otpInfo,
   setOtpInfo,
+  otpCooldownSec = 0,
   emailVerifiedForSync,
   onSendOtp,
   formError,
@@ -450,10 +451,14 @@ export function ExamSetupView({
                           <button
                             type="button"
                             onClick={onSendOtp}
-                            disabled={otpLoading}
-                            className="cursor-pointer text-[11px] font-bold text-emerald-700 hover:underline disabled:opacity-60 font-bn"
+                            disabled={otpLoading || otpCooldownSec > 0}
+                            className="cursor-pointer text-[11px] font-bold text-emerald-700 hover:underline disabled:cursor-not-allowed disabled:opacity-60 font-bn"
                           >
-                            {otpLoading ? 'পাঠানো হচ্ছে...' : 'পুনরায় কোড পাঠান'}
+                            {otpLoading
+                              ? 'পাঠানো হচ্ছে...'
+                              : otpCooldownSec > 0
+                                ? `পুনরায় পাঠান (${otpCooldownSec}s)`
+                                : 'পুনরায় কোড পাঠান'}
                           </button>
                         </div>
                         <input
@@ -626,8 +631,12 @@ export function ExamSetupView({
               ) : (
                 <button
                   onClick={onStartExam}
-                  disabled={submittingStart || otpLoading}
-                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60 font-bn"
+                  disabled={
+                    submittingStart ||
+                    otpLoading ||
+                    (!studentAccount && authMode === 'login' && loginMethod === 'reset' && !otpSent && otpCooldownSec > 0)
+                  }
+                  className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 font-bn"
                 >
                   {submittingStart || otpLoading ? (
                     <Loader2 className="h-5 w-5 animate-spin" />
@@ -642,7 +651,9 @@ export function ExamSetupView({
                       : !studentAccount && emailVerifiedForSync && authMode === 'register'
                         ? 'অ্যাকাউন্ট সিঙ্ক করে পরীক্ষা শুরু করুন'
                         : !studentAccount && !otpSent
-                          ? 'জিমেইলে রিসেট OTP পাঠান'
+                          ? otpCooldownSec > 0
+                            ? `অপেক্ষা করুন (${otpCooldownSec} সেকেন্ড)`
+                            : 'জিমেইলে রিসেট OTP পাঠান'
                           : !studentAccount && otpSent
                             ? 'পাসওয়ার্ড রিসেট করে পরীক্ষা শুরু করুন'
                             : `পরীক্ষা শুরু করুন (${selectedExam.questions.length}টি প্রশ্ন)`}

@@ -8,7 +8,13 @@ import {
 } from '../services/platformApi';
 import { exportExamToCSV } from '../utils/questionParser';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
-import { validateBDMobile, validateEmail, validateStudentName } from '../utils/validation';
+import {
+  getRemainingOtpCooldown,
+  startOtpCooldown,
+  validateBDMobile,
+  validateEmail,
+  validateStudentName,
+} from '../utils/validation';
 import { ExamResultView } from './exam/ExamResultView';
 import { ExamRunnerView } from './exam/ExamRunnerView';
 import { ExamSetupView } from './exam/ExamSetupView';
@@ -84,6 +90,7 @@ export function ExamEngine({
   const [otpSent, setOtpSent] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpInfo, setOtpInfo] = useState('');
+  const [otpCooldownSec, setOtpCooldownSec] = useState(() => getRemainingOtpCooldown());
   const [emailVerifiedForSync, setEmailVerifiedForSync] = useState('');
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register'
   const [loginMethod, setLoginMethod] = useState('password'); // 'password' | 'otp'
@@ -320,6 +327,13 @@ export function ExamEngine({
       return;
     }
 
+    const remaining = getRemainingOtpCooldown();
+    if (remaining > 0) {
+      setOtpCooldownSec(remaining);
+      setFormError(`নিরাপত্তার জন্য অনুগ্রহ করে ${remaining} সেকেন্ড পর আবার OTP পাঠান।`);
+      return;
+    }
+
     setOtpLoading(true);
     try {
       const { error: otpErr } = await supabase.auth.signInWithOtp({
@@ -335,14 +349,25 @@ export function ExamEngine({
         );
         return;
       }
+      setOtpCooldownSec(startOtpCooldown());
       setOtpSent(true);
       setOtpInfo(
-        `আপনার ইমেইলে (${emailCheck.value}) ৬ ডিজিটের OTP কোড পাঠানো হয়েছে! Inbox বা Spam ফোল্ডার চেক করুন।`
+        `আপনার ইমেইলে (${emailCheck.value}) OTP কোড পাঠানো হয়েছে! Inbox বা Spam ফোল্ডার চেক করুন।`
       );
     } finally {
       setOtpLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (otpCooldownSec <= 0) return;
+    const t = setInterval(() => {
+      const rem = getRemainingOtpCooldown();
+      setOtpCooldownSec(rem);
+      if (rem <= 0) clearInterval(t);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [otpCooldownSec]);
 
   const handleStartExam = async () => {
     const currentSchedule = getExamScheduleStatus(selectedExam, Date.now());
@@ -631,6 +656,7 @@ export function ExamEngine({
         otpLoading={otpLoading}
         otpInfo={otpInfo}
         setOtpInfo={setOtpInfo}
+        otpCooldownSec={otpCooldownSec}
         emailVerifiedForSync={emailVerifiedForSync}
         onSendOtp={handleSendExamOtp}
         formError={formError}

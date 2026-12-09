@@ -41,3 +41,24 @@ export function validateEmail(rawEmail) {
   }
   return { valid: true, value: email };
 }
+
+const OTP_COOLDOWN_KEY = 'cp_otp_cooldown_until';
+export const OTP_COOLDOWN_SECONDS = 120;
+
+export function getRemainingOtpCooldown() {
+  try {
+    const until = Number(localStorage.getItem(OTP_COOLDOWN_KEY) || '0');
+    return Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  } catch {
+    return 0;
+  }
+}
+
+export function startOtpCooldown(seconds = OTP_COOLDOWN_SECONDS) {
+  try {
+    localStorage.setItem(OTP_COOLDOWN_KEY, String(Date.now() + seconds * 1000));
+  } catch {
+    // Ignore storage quota errors
+  }
+  return seconds;
+}

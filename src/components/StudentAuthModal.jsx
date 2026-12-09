@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, KeyRound, Lock, Mail, Phone, User, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
 import {
@@ -6,7 +6,13 @@ import {
   registerStudent,
   resetStudentPasswordWithOtp,
 } from '../services/platformApi';
-import { validateBDMobile, validateEmail, validateStudentName } from '../utils/validation';
+import {
+  getRemainingOtpCooldown,
+  startOtpCooldown,
+  validateBDMobile,
+  validateEmail,
+  validateStudentName,
+} from '../utils/validation';
 
 export function StudentAuthModal({ isOpen, onClose, onAuthenticated }) {
   const [mode, setMode] = useState('login'); // 'login' | 'register' | 'reset'
@@ -18,7 +24,18 @@ export function StudentAuthModal({ isOpen, onClose, onAuthenticated }) {
   const [showPassword, setShowPassword] = useState(false);
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
+  const [otpCooldownSec, setOtpCooldownSec] = useState(() => getRemainingOtpCooldown());
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (otpCooldownSec <= 0) return;
+    const t = setInterval(() => {
+      const rem = getRemainingOtpCooldown();
+      setOtpCooldownSec(rem);
+      if (rem <= 0) clearInterval(t);
+    }, 1000);
+    return () => clearInterval(t);
+  }, [otpCooldownSec]);
   const [info, setInfo] = useState('');
   const [error, setError] = useState('');
 
@@ -118,6 +135,12 @@ export function StudentAuthModal({ isOpen, onClose, onAuthenticated }) {
       }
 
       if (!otpSent) {
+        const remaining = getRemainingOtpCooldown();
+        if (remaining > 0) {
+          setOtpCooldownSec(remaining);
+          setError(`নিরাপত্তার জন্য অনুগ্রহ করে ${remaining} সেকেন্ড পর আবার OTP পাঠান।`);
+          return;
+        }
         setLoading(true);
         const { error: otpErr } = await supabase.auth.signInWithOtp({
           email: emailCheck.value,
@@ -132,9 +155,10 @@ export function StudentAuthModal({ isOpen, onClose, onAuthenticated }) {
           );
           return;
         }
+        setOtpCooldownSec(startOtpCooldown());
         setOtpSent(true);
         setInfo(
-          `আপনার জিমেইলে (${emailCheck.value}) ৬ ডিজিটের অস্থায়ী OTP পাঠানো হয়েছে! Inbox বা Spam ফোল্ডার চেক করুন।`
+          `আপনার জিমেইলে (${emailCheck.value}) অস্থায়ী OTP কোড পাঠানো হয়েছে! Inbox বা Spam ফোল্ডার চেক করুন।`
         );
         return;
       }
@@ -386,8 +410,8 @@ export function StudentAuthModal({ isOpen, onClose, onAuthenticated }) {
 
           <button
             type="submit"
-            disabled={loading}
-            className="w-full cursor-pointer rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60 font-bn"
+            disabled={loading || (mode === 'reset' && !otpSent && otpCooldownSec > 0)}
+            className="w-full cursor-pointer rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60 font-bn"
           >
             {loading
               ? 'অপেক্ষা করুন...'
@@ -397,7 +421,9 @@ export function StudentAuthModal({ isOpen, onClose, onAuthenticated }) {
                   ? 'অ্যাকাউন্ট তৈরি করে প্রবেশ করুন'
                   : otpSent
                     ? 'পাসওয়ার্ড রিসেট করে লগইন করুন ✓'
-                    : 'জিমেইলে রিসেট OTP পাঠান'}
+                    : otpCooldownSec > 0
+                      ? `অপেক্ষা করুন (${otpCooldownSec} সেকেন্ড)`
+                      : 'জিমেইলে রিসেট OTP পাঠান'}
           </button>
 
           {mode === 'reset' && otpSent && (
