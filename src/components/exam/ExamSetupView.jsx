@@ -445,7 +445,7 @@ export function ExamSetupView({
                       <div>
                         <div className="flex items-center justify-between">
                           <label className="block text-xs font-bold text-slate-700 font-bn">
-                            ৬ ডিজিটের অস্থায়ী OTP কোড *
+                            ইমেইলে পাওয়া OTP কোড (৬–৮ ডিজিট) *
                           </label>
                           <button
                             type="button"
@@ -459,10 +459,10 @@ export function ExamSetupView({
                         <input
                           type="text"
                           inputMode="numeric"
-                          maxLength={6}
+                          maxLength={10}
                           value={otpCode}
                           onChange={(e) => setOtpCode?.(e.target.value)}
-                          placeholder="ইমেইলে পাওয়া ৬ ডিজিটের কোড"
+                          placeholder="ইমেইলে পাওয়া OTP কোড লিখুন"
                           className="mt-1 w-full rounded-xl border border-emerald-400 px-3.5 py-2 text-center text-base font-extrabold tracking-widest focus:border-emerald-600 focus:outline-none font-en"
                         />
                       </div>

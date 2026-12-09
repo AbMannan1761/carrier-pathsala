@@ -314,17 +314,17 @@ export function StudentAuthModal({ isOpen, onClose, onAuthenticated }) {
           {mode === 'reset' && otpSent && (
             <div>
               <label className="block text-xs font-bold text-slate-700 font-bn">
-                জিমেইলে পাওয়া ৬ ডিজিটের অস্থায়ী OTP কোড *
+                জিমেইলে পাওয়া OTP কোড (৬–৮ ডিজিট) *
               </label>
               <div className="relative mt-1">
                 <KeyRound className="absolute left-3.5 top-3 h-4 w-4 text-emerald-600" />
                 <input
                   type="text"
                   inputMode="numeric"
-                  maxLength={6}
+                  maxLength={10}
                   value={otp}
                   onChange={(e) => setOtp(e.target.value)}
-                  placeholder="৬ ডিজিটের OTP লিখুন"
+                  placeholder="ইমেইলে পাওয়া OTP কোড লিখুন"
                   autoFocus
                   className="w-full rounded-xl border border-emerald-500 py-2.5 pl-10 pr-4 text-base font-extrabold tracking-widest focus:border-emerald-600 focus:outline-none font-en"
                 />
