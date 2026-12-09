@@ -124,7 +124,12 @@ export function StudentAuthModal({ isOpen, onClose, onAuthenticated }) {
           options: { shouldCreateUser: true },
         });
         if (otpErr) {
-          setError(`OTP পাঠানো যায়নি: ${otpErr.message}`);
+          const msg = (otpErr.message || '').toLowerCase();
+          setError(
+            msg.includes('rate limit')
+              ? 'এই মুহূর্তে ইমেইল OTP পাঠানোর সীমা পূর্ণ হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।'
+              : `OTP পাঠানো যায়নি: ${otpErr.message}`
+          );
           return;
         }
         setOtpSent(true);
