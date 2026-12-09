@@ -1426,3 +1426,59 @@ $$;
 
 revoke all on function public.cp_get_and_record_public_stats(boolean) from public;
 grant execute on function public.cp_get_and_record_public_stats(boolean) to anon, authenticated;
+
+-- 7. Admin Reset Student Password (by Mobile or Email)
+create or replace function public.cp_admin_reset_student_password(
+  p_token text,
+  p_identifier text,
+  p_new_password text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, private
+as $$
+declare
+  v_raw text := trim(coalesce(p_identifier, ''));
+  v_email text := lower(v_raw);
+  v_mobile text := regexp_replace(v_raw, '^88|\s|-|\+', '', 'g');
+  v_pwd text := trim(coalesce(p_new_password, ''));
+  v_acc public.student_accounts;
+begin
+  perform private.require_teacher_session(p_token);
+
+  if v_raw = '' then
+    raise exception 'INVALID_IDENTIFIER: শিক্ষার্থীর মোবাইল নম্বর বা জিমেইল দিন।';
+  end if;
+
+  if length(v_pwd) < 4 then
+    raise exception 'INVALID_PASSWORD: নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।';
+  end if;
+
+  select * into v_acc
+  from public.student_accounts
+  where (v_email <> '' and lower(trim(coalesce(email, ''))) = v_email)
+     or user_id = v_mobile
+     or mobile = v_mobile
+  limit 1;
+
+  if not found then
+    raise exception 'ACCOUNT_NOT_FOUND: এই মোবাইল বা জিমেইলে কোনো শিক্ষার্থী অ্যাকাউন্ট পাওয়া যায়নি।';
+  end if;
+
+  update public.student_accounts
+  set password = extensions.crypt(v_pwd, extensions.gen_salt('bf', 10))
+  where id = v_acc.id
+  returning * into v_acc;
+
+  return jsonb_build_object(
+    'ok', true,
+    'studentName', v_acc.student_name,
+    'mobile', v_acc.mobile,
+    'email', v_acc.email
+  );
+end;
+$$;
+
+revoke all on function public.cp_admin_reset_student_password(text, text, text) from public;
+grant execute on function public.cp_admin_reset_student_password(text, text, text) to anon, authenticated;

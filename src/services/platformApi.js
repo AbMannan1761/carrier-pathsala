@@ -1043,6 +1043,50 @@ export async function adminClearRegistrations() {
   return true;
 }
 
+export async function adminResetStudentPassword({ identifier, newPassword }) {
+  const rawId = (identifier || '').trim();
+  const cleanPwd = (newPassword || '').trim();
+  if (!rawId) {
+    throw new Error('শিক্ষার্থীর মোবাইল নম্বর বা জিমেইল দিন।');
+  }
+  if (cleanPwd.length < 4) {
+    throw new Error('নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।');
+  }
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_reset_student_password', {
+      p_token: getTeacherToken(),
+      p_identifier: rawId,
+      p_new_password: cleanPwd,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return data;
+  }
+
+  const students = readJson(LOCAL_KEYS.students, []);
+  const normEmail = rawId.toLowerCase();
+  const idx = students.findIndex(
+    (s) =>
+      (s.email || '').trim().toLowerCase() === normEmail ||
+      s.mobile === rawId ||
+      s.userId === rawId
+  );
+  if (idx === -1) {
+    throw new Error('এই মোবাইল বা জিমেইলে কোনো শিক্ষার্থী অ্যাকাউন্ট পাওয়া যায়নি।');
+  }
+  const matched = students[idx];
+  const passwordHash = await hashLocalPassword(cleanPwd, matched.mobile || matched.userId);
+  const updated = [...students];
+  updated[idx] = { ...matched, passwordHash };
+  writeJson(LOCAL_KEYS.students, updated);
+  return {
+    ok: true,
+    studentName: matched.studentName,
+    mobile: matched.mobile,
+    email: matched.email || '',
+  };
+}
+
 export async function adminGetResults({
   examTitle = 'all',
   search = '',

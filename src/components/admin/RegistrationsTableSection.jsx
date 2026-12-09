@@ -6,12 +6,20 @@ import {
   ChevronRight,
   ChevronUp,
   Download,
+  Eye,
+  EyeOff,
+  KeyRound,
   Loader2,
   Search,
   Trash2,
   Users,
+  X,
 } from 'lucide-react';
-import { adminClearRegistrations, adminGetRegistrations } from '../../services/platformApi';
+import {
+  adminClearRegistrations,
+  adminGetRegistrations,
+  adminResetStudentPassword,
+} from '../../services/platformApi';
 
 const PAGE_SIZE = 25;
 
@@ -26,6 +34,53 @@ export function RegistrationsTableSection({ refreshKey = 0 }) {
   const [showSummary, setShowSummary] = useState(false);
   const [summaryLoading, setSummaryLoading] = useState(false);
   const [deptSummary, setDeptSummary] = useState([]);
+  const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [resetTargetName, setResetTargetName] = useState('');
+  const [resetIdentifier, setResetIdentifier] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState('');
+  const [resetSuccess, setResetSuccess] = useState('');
+
+  const openResetModal = (reg = null) => {
+    setResetTargetName(reg?.studentName || '');
+    setResetIdentifier(reg?.mobile || reg?.email || '');
+    setResetNewPassword('');
+    setShowResetPassword(false);
+    setResetError('');
+    setResetSuccess('');
+    setResetModalOpen(true);
+  };
+
+  const handleResetPasswordSubmit = async (e) => {
+    e.preventDefault();
+    setResetError('');
+    setResetSuccess('');
+    if (!resetIdentifier.trim()) {
+      setResetError('শিক্ষার্থীর মোবাইল নম্বর বা জিমেইল লিখুন।');
+      return;
+    }
+    if (resetNewPassword.trim().length < 4) {
+      setResetError('নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।');
+      return;
+    }
+    setResetLoading(true);
+    try {
+      const res = await adminResetStudentPassword({
+        identifier: resetIdentifier.trim(),
+        newPassword: resetNewPassword.trim(),
+      });
+      setResetSuccess(
+        `✓ ${res?.studentName || 'শিক্ষার্থীর'} (${res?.mobile || resetIdentifier}) পাসওয়ার্ড সফলভাবে রিসেট করা হয়েছে!`
+      );
+      setResetNewPassword('');
+    } catch (err) {
+      setResetError(err?.message || 'পাসওয়ার্ড রিসেট করা যায়নি।');
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   useEffect(() => {
     const id = setTimeout(() => {
@@ -174,6 +229,15 @@ export function RegistrationsTableSection({ refreshKey = 0 }) {
             />
           </div>
 
+          <button
+            type="button"
+            onClick={() => openResetModal(null)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 hover:bg-amber-100 font-bn"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-amber-700" />
+            <span>শিক্ষার্থীর পাসওয়ার্ড রিসেট</span>
+          </button>
+
           {totalCount > 0 && (
             <>
               <button
@@ -296,7 +360,8 @@ export function RegistrationsTableSection({ refreshKey = 0 }) {
                   <th className="py-3 pr-4">ডিপার্টমেন্ট</th>
                   <th className="py-3 pr-4">ইমেইল</th>
                   <th className="py-3 pr-4">পরীক্ষা</th>
-                  <th className="py-3">সময়</th>
+                  <th className="py-3 pr-4">সময়</th>
+                  <th className="py-3 text-right">পাসওয়ার্ড</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-bn">
@@ -312,7 +377,16 @@ export function RegistrationsTableSection({ refreshKey = 0 }) {
                     </td>
                     <td className="py-3 pr-4 text-xs text-slate-600 font-en">{reg.email || '—'}</td>
                     <td className="py-3 pr-4 text-xs text-slate-600">{reg.examTitle}</td>
-                    <td className="py-3 text-xs text-slate-500">{reg.date}</td>
+                    <td className="py-3 pr-4 text-xs text-slate-500">{reg.date}</td>
+                    <td className="py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => openResetModal(reg)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100 font-bn"
+                      >
+                        <KeyRound className="h-3 w-3" /> রিসেট
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -345,6 +419,99 @@ export function RegistrationsTableSection({ refreshKey = 0 }) {
             </div>
           )}
         </>
+      )}
+      {resetModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs"
+          onClick={() => setResetModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900 font-bn">
+                  শিক্ষার্থীর পাসওয়ার্ড রিসেট করুন
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-500 font-bn">
+                  {resetTargetName
+                    ? `${resetTargetName}-এর জন্য নতুন অস্থায়ী পাসওয়ার্ড সেট করুন।`
+                    : 'মোবাইল নম্বর বা জিমেইল দিয়ে যেকোনো শিক্ষার্থীর পাসওয়ার্ড রিসেট করুন।'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResetModalOpen(false)}
+                className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleResetPasswordSubmit} className="mt-4 space-y-3.5">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 font-bn">
+                  শিক্ষার্থীর মোবাইল নম্বর বা জিমেইল *
+                </label>
+                <input
+                  type="text"
+                  value={resetIdentifier}
+                  onChange={(e) => setResetIdentifier(e.target.value)}
+                  placeholder="017XXXXXXXX বা example@gmail.com"
+                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 font-bn">
+                  নতুন পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *
+                </label>
+                <div className="relative mt-1">
+                  <input
+                    type={showResetPassword ? 'text' : 'password'}
+                    value={resetNewPassword}
+                    onChange={(e) => setResetNewPassword(e.target.value)}
+                    placeholder="যেমন: 123456"
+                    className="w-full rounded-xl border border-slate-300 py-2.5 pl-3.5 pr-10 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowResetPassword((prev) => !prev)}
+                    className="absolute inset-y-0 right-3 flex cursor-pointer items-center text-slate-400 hover:text-emerald-700"
+                    title={showResetPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                  >
+                    {showResetPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              {resetError && (
+                <div className="rounded-xl bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-700 font-bn">
+                  {resetError}
+                </div>
+              )}
+
+              {resetSuccess && (
+                <div className="rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 font-bn">
+                  {resetSuccess}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={resetLoading}
+                className="w-full cursor-pointer rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60 font-bn"
+              >
+                {resetLoading ? 'রিসেট হচ্ছে...' : 'পাসওয়ার্ড সেট করুন ✓'}
+              </button>
+            </form>
+          </div>
+        </div>
       )}
     </section>
   );
