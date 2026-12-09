@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Check,
   Clock,
@@ -66,6 +66,14 @@ export function ExamSetupView({
   const [copiedLink, setCopiedLink] = useState(false);
   const [showLockModal, setShowLockModal] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const configCardRef = useRef(null);
+
+  const handleExamCardClick = (examId) => {
+    onSelectExam(examId);
+    setTimeout(() => {
+      configCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 60);
+  };
 
   const handleCopyLink = async () => {
     if (!selectedExam) return;
@@ -114,8 +122,8 @@ export function ExamSetupView({
       </div>
 
       <div className="grid gap-8 lg:grid-cols-12">
-        {/* Exam List */}
-        <div className="space-y-4 lg:col-span-7">
+        {/* Exam List (below config card on mobile so login/start is immediately visible) */}
+        <div className="order-2 space-y-4 lg:order-1 lg:col-span-7">
           <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 font-en">
             Available Question Sets ({exams.length})
           </h2>
@@ -124,7 +132,7 @@ export function ExamSetupView({
             return (
               <button
                 key={ex.id}
-                onClick={() => onSelectExam(ex.id)}
+                onClick={() => handleExamCardClick(ex.id)}
                 className={`w-full cursor-pointer rounded-2xl border p-5 text-left transition ${
                   isSelected
                     ? 'border-emerald-600 bg-emerald-50/70 ring-2 ring-emerald-600/20'
@@ -187,16 +195,26 @@ export function ExamSetupView({
           })}
         </div>
 
-        {/* Configuration Card */}
-        <div className="lg:col-span-5">
+        {/* Configuration Card (first on mobile so student immediately sees Login & Start Exam) */}
+        <div ref={configCardRef} className="order-1 scroll-mt-20 lg:order-2 lg:col-span-5">
           <div className="sticky top-24 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="mb-3 rounded-2xl border border-emerald-200 bg-emerald-50/80 px-3.5 py-2.5 font-bn">
+              <div className="text-[11px] font-bold text-emerald-700">নির্বাচিত পরীক্ষা:</div>
+              <div className="mt-0.5 text-sm font-extrabold text-slate-900">
+                {selectedExam.title}
+              </div>
+              <div className="mt-0.5 text-[11px] font-semibold text-slate-600">
+                {selectedExam.questions.length}টি প্রশ্ন • {selectedExam.durationMinutes} মিনিট
+              </div>
+            </div>
+
             <h3 className="text-lg font-bold text-slate-900 font-bn">
-              {studentAccount ? 'পরীক্ষার সেটিংস কনফিগার করুন' : 'পরীক্ষার্থী লগইন ও সেটিংস'}
+              {studentAccount ? 'পরীক্ষার সেটিংস কনফিগার করুন' : 'পরীক্ষার্থী লগইন ও পরীক্ষা শুরু'}
             </h3>
             <p className="mt-0.5 text-xs text-slate-500 font-bn">
               {studentAccount
-                ? 'আপনার অ্যাকাউন্ট লগইন করা আছে — আর নতুন করে ফর্ম পূরণ করতে হবে না।'
-                : 'নিজের সঠিক নাম ও ১১ সংখ্যার মোবাইল নম্বর দিয়ে লগইন করে পরীক্ষা শুরু করুন।'}
+                ? 'আপনার অ্যাকাউন্ট লগইন করা আছে — সরাসরি পরীক্ষা শুরু করুন।'
+                : 'জিমেইল (বা মোবাইল) ও পাসওয়ার্ড দিয়ে লগইন করে সরাসরি পরীক্ষা শুরু করুন।'}
             </p>
 
             <div className="mt-4 space-y-3.5">
