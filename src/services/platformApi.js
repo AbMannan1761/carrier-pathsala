@@ -671,6 +671,60 @@ export async function syncStudentWithEmailOtp({
   return { found: true, student: session };
 }
 
+export async function resetStudentPasswordWithOtp({ email, newPassword }) {
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  const cleanPwd = (newPassword || '').trim();
+
+  if (cleanPwd.length < 4) {
+    throw new Error('নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।');
+  }
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_reset_student_password_with_otp', {
+      p_email: normalizedEmail,
+      p_new_password: cleanPwd,
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    if (data?.token) {
+      localStorage.setItem(STUDENT_TOKEN_KEY, data.token);
+    }
+    const student = {
+      userId: data.userId,
+      studentName: data.studentName,
+      mobile: data.mobile,
+      department: data.department || data.district || '',
+      district: data.district || data.department || '',
+      email: data.email || normalizedEmail,
+    };
+    writeJson(LOCAL_KEYS.studentSession, student);
+    return student;
+  }
+
+  const students = readJson(LOCAL_KEYS.students, []);
+  const idx = students.findIndex(
+    (s) => (s.email || '').trim().toLowerCase() === normalizedEmail
+  );
+  if (idx === -1) {
+    throw new Error('এই জিমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন অ্যাকাউন্ট তৈরি করুন।');
+  }
+  const matched = students[idx];
+  const passwordHash = await hashLocalPassword(cleanPwd, matched.mobile || matched.userId);
+  const updated = [...students];
+  updated[idx] = { ...matched, passwordHash };
+  writeJson(LOCAL_KEYS.students, updated);
+
+  const session = {
+    userId: matched.userId,
+    studentName: matched.studentName,
+    mobile: matched.mobile,
+    department: matched.department || matched.district || '',
+    district: matched.district || matched.department || '',
+    email: matched.email || normalizedEmail,
+  };
+  writeJson(LOCAL_KEYS.studentSession, session);
+  return session;
+}
+
 // ============================================================================
 // Exam Attempts, Submissions & Student/Public Results
 // ============================================================================

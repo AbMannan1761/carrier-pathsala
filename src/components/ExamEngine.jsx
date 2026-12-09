@@ -3,6 +3,7 @@ import {
   checkStudentExamAttempt,
   loginStudent,
   registerStudent,
+  resetStudentPasswordWithOtp,
   syncStudentWithEmailOtp,
 } from '../services/platformApi';
 import { exportExamToCSV } from '../utils/questionParser';
@@ -79,6 +80,7 @@ export function ExamEngine({
     () => studentAccount?.department || studentAccount?.district || ''
   );
   const [studentPassword, setStudentPassword] = useState('');
+  const [otpCode, setOtpCode] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [otpLoading, setOtpLoading] = useState(false);
   const [otpInfo, setOtpInfo] = useState('');
@@ -431,8 +433,12 @@ export function ExamEngine({
 
           let userMetadata = {};
           if (!isAlreadyVerifiedForSync) {
-            if (studentPassword.trim().length < 6) {
+            if (otpCode.trim().length < 6) {
               setFormError('ইমেইলে পাওয়া ৬ ডিজিটের OTP কোডটি লিখুন।');
+              return;
+            }
+            if (authMode === 'login' && studentPassword.trim().length < 4) {
+              setFormError('নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।');
               return;
             }
             if (!isSupabaseConfigured || !supabase) {
@@ -442,7 +448,7 @@ export function ExamEngine({
 
             const { data: verifyData, error: verifyErr } = await supabase.auth.verifyOtp({
               email: emailCheck.value,
-              token: studentPassword.trim(),
+              token: otpCode.trim(),
               type: 'email',
             });
             if (verifyErr) {
@@ -453,21 +459,26 @@ export function ExamEngine({
           }
 
           if (authMode === 'login') {
-            const syncRes = await syncStudentWithEmailOtp({
-              email: emailCheck.value,
-              userMetadata,
-            });
-            if (!syncRes.found) {
-              setEmailVerifiedForSync(emailCheck.value);
-              setAuthMode('register');
-              setOtpSent(false);
-              setStudentPassword('');
-              setOtpInfo(
-                'আপনার জিমেইল যাচাই সম্পন্ন হয়েছে ✓। পূর্বে মোবাইল দিয়ে নিবন্ধন করে থাকলে সেই মোবাইল নম্বর (এবং নাম ও ডিপার্টমেন্ট) দিয়ে অ্যাকাউন্ট সিঙ্ক করুন।'
-              );
-              return;
+            try {
+              activeStudent = await resetStudentPasswordWithOtp({
+                email: emailCheck.value,
+                newPassword: studentPassword.trim(),
+              });
+            } catch (resetErr) {
+              const msg = resetErr?.message || '';
+              if (msg.includes('কোনো অ্যাকাউন্ট পাওয়া যায়নি')) {
+                setEmailVerifiedForSync(emailCheck.value);
+                setAuthMode('register');
+                setLoginMethod('password');
+                setOtpSent(false);
+                setOtpCode('');
+                setOtpInfo(
+                  'আপনার জিমেইল যাচাই সম্পন্ন হয়েছে ✓। পূর্বে মোবাইল দিয়ে নিবন্ধন করে থাকলে সেই মোবাইল নম্বর, নাম, ডিপার্টমেন্ট ও পাসওয়ার্ড দিয়ে অ্যাকাউন্ট সিঙ্ক করুন।'
+                );
+                return;
+              }
+              throw resetErr;
             }
-            activeStudent = syncRes.student;
           } else {
             const mobCheck = validateBDMobile(studentMobile);
             if (!mobCheck.valid) {
@@ -498,9 +509,11 @@ export function ExamEngine({
         }
 
         setStudentPassword('');
+        setOtpCode('');
         setOtpSent(false);
         setOtpInfo('');
         setEmailVerifiedForSync('');
+        setLoginMethod('password');
         if (onAuthenticatedStudent) {
           onAuthenticatedStudent(activeStudent);
         }
@@ -600,6 +613,8 @@ export function ExamEngine({
         setStudentMobile={setStudentMobile}
         studentPassword={studentPassword}
         setStudentPassword={setStudentPassword}
+        otpCode={otpCode}
+        setOtpCode={setOtpCode}
         studentName={studentName}
         setStudentName={setStudentName}
         studentDistrict={studentDistrict}

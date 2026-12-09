@@ -652,6 +652,64 @@ begin
 end;
 $$;
 
+-- 5c. Reset Student Password using verified Gmail OTP
+create or replace function public.cp_reset_student_password_with_otp(
+  p_email text,
+  p_new_password text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, private
+as $$
+declare
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_pwd text := trim(coalesce(p_new_password, ''));
+  v_acc public.student_accounts;
+  v_token text;
+begin
+  if auth.uid() is null or lower(trim(coalesce(auth.email(), ''))) <> v_email then
+    raise exception 'UNAUTHORIZED: ইমেইল OTP যাচাই সম্পন্ন হয়নি।';
+  end if;
+
+  if v_email = '' then
+    raise exception 'INVALID_EMAIL: সঠিক জিমেইল / ইমেইল দিন।';
+  end if;
+
+  if length(v_pwd) < 4 then
+    raise exception 'INVALID_PASSWORD: নতুন পাসওয়ার্ড কমপক্ষে ৪ অক্ষরের হতে হবে।';
+  end if;
+
+  select * into v_acc
+  from public.student_accounts
+  where lower(trim(coalesce(email, ''))) = v_email
+  limit 1;
+
+  if not found then
+    raise exception 'ACCOUNT_NOT_FOUND: এই জিমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি। নতুন অ্যাকাউন্ট তৈরি করুন।';
+  end if;
+
+  update public.student_accounts
+  set password = extensions.crypt(v_pwd, extensions.gen_salt('bf', 10))
+  where id = v_acc.id
+  returning * into v_acc;
+
+  v_token := private.create_session(
+    'student', v_acc.user_id, v_acc.student_name, v_acc.mobile, v_acc.district, v_acc.email, false, interval '30 days'
+  );
+
+  return jsonb_build_object(
+    'userId', v_acc.user_id,
+    'studentName', v_acc.student_name,
+    'mobile', v_acc.mobile,
+    'department', v_acc.district,
+    'district', v_acc.district,
+    'email', v_acc.email,
+    'token', v_token
+  );
+end;
+$$;
+
 -- 6. Verify / Logout Session
 create or replace function public.cp_verify_session(p_token text)
 returns jsonb
@@ -1265,6 +1323,7 @@ revoke all on function public.cp_login_teacher(text, text) from public;
 revoke all on function public.cp_register_student(text, text, text, text, text, text, text) from public;
 revoke all on function public.cp_login_student(text, text) from public;
 revoke all on function public.cp_sync_student_email_otp(text, text, text, text, text, text) from public;
+revoke all on function public.cp_reset_student_password_with_otp(text, text) from public;
 revoke all on function public.cp_verify_session(text) from public;
 revoke all on function public.cp_logout_session(text) from public;
 revoke all on function public.cp_check_exam_attempt(text, text) from public;
@@ -1290,6 +1349,7 @@ grant execute on function public.cp_login_teacher(text, text) to anon, authentic
 grant execute on function public.cp_register_student(text, text, text, text, text, text, text) to anon, authenticated;
 grant execute on function public.cp_login_student(text, text) to anon, authenticated;
 grant execute on function public.cp_sync_student_email_otp(text, text, text, text, text, text) to authenticated;
+grant execute on function public.cp_reset_student_password_with_otp(text, text) to authenticated;
 grant execute on function public.cp_verify_session(text) to anon, authenticated;
 grant execute on function public.cp_logout_session(text) to anon, authenticated;
 grant execute on function public.cp_check_exam_attempt(text, text) to anon, authenticated;

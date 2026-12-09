@@ -3,6 +3,8 @@ import {
   Check,
   Clock,
   Download,
+  Eye,
+  EyeOff,
   Loader2,
   Lock,
   Play,
@@ -32,6 +34,8 @@ export function ExamSetupView({
   setStudentMobile,
   studentPassword,
   setStudentPassword,
+  otpCode = '',
+  setOtpCode,
   studentName,
   setStudentName,
   studentDistrict,
@@ -61,6 +65,7 @@ export function ExamSetupView({
 }) {
   const [copiedLink, setCopiedLink] = useState(false);
   const [showLockModal, setShowLockModal] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleCopyLink = async () => {
     if (!selectedExam) return;
@@ -212,9 +217,11 @@ export function ExamSetupView({
                       type="button"
                       onClick={() => {
                         setAuthMode('login');
+                        setLoginMethod?.('password');
                         setFormError('');
                         setOtpSent(false);
                         setOtpInfo('');
+                        setOtpCode?.('');
                         setStudentPassword('');
                       }}
                       className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold font-bn ${
@@ -227,9 +234,11 @@ export function ExamSetupView({
                       type="button"
                       onClick={() => {
                         setAuthMode('register');
+                        setLoginMethod?.('password');
                         setFormError('');
                         setOtpSent(false);
                         setOtpInfo('');
+                        setOtpCode?.('');
                         setStudentPassword('');
                       }}
                       className={`cursor-pointer rounded-lg py-1.5 text-xs font-bold font-bn ${
@@ -242,41 +251,24 @@ export function ExamSetupView({
                     </button>
                   </div>
 
-                  {authMode === 'login' && (
-                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                  {authMode === 'login' && loginMethod === 'reset' && (
+                    <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bn">
+                      <span className="font-bold text-amber-900">
+                        জিমেইল OTP দিয়ে পাসওয়ার্ড রিসেট
+                      </span>
                       <button
                         type="button"
                         onClick={() => {
                           setLoginMethod?.('password');
                           setOtpSent(false);
                           setOtpInfo('');
+                          setOtpCode?.('');
                           setStudentPassword('');
                           setFormError('');
                         }}
-                        className={`cursor-pointer rounded-lg py-1.5 text-[11px] font-bold font-bn ${
-                          loginMethod === 'password'
-                            ? 'bg-emerald-600 text-white shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
+                        className="cursor-pointer font-bold text-emerald-700 hover:underline"
                       >
-                        পাসওয়ার্ড দিয়ে লগইন
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLoginMethod?.('otp');
-                          setOtpSent(false);
-                          setOtpInfo('');
-                          setStudentPassword('');
-                          setFormError('');
-                        }}
-                        className={`cursor-pointer rounded-lg py-1.5 text-[11px] font-bold font-bn ${
-                          loginMethod === 'otp'
-                            ? 'bg-emerald-600 text-white shadow-2xs'
-                            : 'text-slate-600 hover:text-slate-900'
-                        }`}
-                      >
-                        জিমেইল OTP দিয়ে লগইন
+                        ← লগইনে ফিরুন
                       </button>
                     </div>
                   )}
@@ -285,8 +277,10 @@ export function ExamSetupView({
                     <div className="flex items-center justify-between">
                       <label className="block text-xs font-bold text-slate-700 font-bn">
                         {authMode === 'login' && loginMethod === 'password'
-                          ? 'ইউজার আইডি (জিমেইল / ইমেইল) *'
-                          : 'জিমেইল / ইমেইল (OTP এর জন্য) *'}
+                          ? 'ইউজার আইডি (জিমেইল বা মোবাইল) *'
+                          : authMode === 'login' && loginMethod === 'reset'
+                            ? 'আপনার নিবন্ধিত জিমেইল / ইমেইল *'
+                            : 'জিমেইল / ইমেইল *'}
                       </label>
                       {otpSent && (
                         <button
@@ -294,7 +288,7 @@ export function ExamSetupView({
                           onClick={() => {
                             setOtpSent(false);
                             setOtpInfo('');
-                            setStudentPassword('');
+                            setOtpCode?.('');
                             setFormError('');
                           }}
                           className="cursor-pointer text-[11px] font-bold text-emerald-700 hover:underline font-bn"
@@ -310,7 +304,7 @@ export function ExamSetupView({
                       disabled={otpSent}
                       placeholder={
                         authMode === 'login' && loginMethod === 'password'
-                          ? 'example@gmail.com (বা মোবাইল)'
+                          ? 'example@gmail.com বা 017XXXXXXXX'
                           : 'example@gmail.com'
                       }
                       className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold focus:border-emerald-600 focus:outline-none disabled:bg-slate-100 font-en"
@@ -328,23 +322,41 @@ export function ExamSetupView({
                           <button
                             type="button"
                             onClick={() => {
-                              setLoginMethod?.('otp');
+                              setLoginMethod?.('reset');
                               setStudentPassword('');
+                              setOtpCode?.('');
+                              setOtpSent(false);
+                              setOtpInfo('');
                               setFormError('');
                             }}
                             className="cursor-pointer text-[11px] font-bold text-emerald-700 hover:underline font-bn"
                           >
-                            পাসওয়ার্ড ভুলে গেছেন? OTP ব্যবহার করুন
+                            পাসওয়ার্ড ভুলে গেছেন? OTP দিয়ে রিসেট
                           </button>
                         )}
                       </div>
-                      <input
-                        type="password"
-                        value={studentPassword}
-                        onChange={(e) => setStudentPassword(e.target.value)}
-                        placeholder="আপনার পাসওয়ার্ড লিখুন"
-                        className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
-                      />
+                      <div className="relative mt-1">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          value={studentPassword}
+                          onChange={(e) => setStudentPassword(e.target.value)}
+                          placeholder="আপনার পাসওয়ার্ড লিখুন"
+                          className="w-full rounded-xl border border-slate-300 py-2 pl-3.5 pr-10 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          aria-label={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                          title={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                          className="absolute inset-y-0 right-2.5 flex cursor-pointer items-center text-slate-400 hover:text-emerald-700"
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
                     </div>
                   )}
 
@@ -415,7 +427,7 @@ export function ExamSetupView({
                       <div>
                         <div className="flex items-center justify-between">
                           <label className="block text-xs font-bold text-slate-700 font-bn">
-                            ৬ ডিজিটের OTP কোড *
+                            ৬ ডিজিটের অস্থায়ী OTP কোড *
                           </label>
                           <button
                             type="button"
@@ -430,12 +442,41 @@ export function ExamSetupView({
                           type="text"
                           inputMode="numeric"
                           maxLength={6}
-                          value={studentPassword}
-                          onChange={(e) => setStudentPassword(e.target.value)}
+                          value={otpCode}
+                          onChange={(e) => setOtpCode?.(e.target.value)}
                           placeholder="ইমেইলে পাওয়া ৬ ডিজিটের কোড"
                           className="mt-1 w-full rounded-xl border border-emerald-400 px-3.5 py-2 text-center text-base font-extrabold tracking-widest focus:border-emerald-600 focus:outline-none font-en"
                         />
                       </div>
+                      {authMode === 'login' && loginMethod === 'reset' && (
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 font-bn">
+                            নতুন পাসওয়ার্ড সেট করুন (কমপক্ষে ৪ অক্ষর) *
+                          </label>
+                          <div className="relative mt-1">
+                            <input
+                              type={showPassword ? 'text' : 'password'}
+                              value={studentPassword}
+                              onChange={(e) => setStudentPassword(e.target.value)}
+                              placeholder="নতুন পাসওয়ার্ড লিখুন"
+                              className="w-full rounded-xl border border-slate-300 py-2 pl-3.5 pr-10 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((prev) => !prev)}
+                              aria-label={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                              title={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখুন'}
+                              className="absolute inset-y-0 right-2.5 flex cursor-pointer items-center text-slate-400 hover:text-emerald-700"
+                            >
+                              {showPassword ? (
+                                <EyeOff className="h-4 w-4" />
+                              ) : (
+                                <Eye className="h-4 w-4" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </>
                   )}
                 </>
@@ -583,9 +624,9 @@ export function ExamSetupView({
                       : !studentAccount && emailVerifiedForSync && authMode === 'register'
                         ? 'অ্যাকাউন্ট সিঙ্ক করে পরীক্ষা শুরু করুন'
                         : !studentAccount && !otpSent
-                          ? 'ইমেইলে OTP কোড পাঠান'
+                          ? 'জিমেইলে রিসেট OTP পাঠান'
                           : !studentAccount && otpSent
-                            ? 'OTP যাচাই করে পরীক্ষা শুরু করুন'
+                            ? 'পাসওয়ার্ড রিসেট করে পরীক্ষা শুরু করুন'
                             : `পরীক্ষা শুরু করুন (${selectedExam.questions.length}টি প্রশ্ন)`}
                   </span>
                 </button>
