@@ -189,16 +189,19 @@ drop policy if exists "Allow public insert app_settings" on public.app_settings;
 drop policy if exists "Allow public update app_settings" on public.app_settings;
 
 -- Strict public read-only catalog policies (writes go through authenticated RPCs)
+drop policy if exists "Public read exams" on public.exams;
 create policy "Public read exams"
   on public.exams for select
   to anon, authenticated
   using (true);
 
+drop policy if exists "Public read google_forms" on public.google_forms;
 create policy "Public read google_forms"
   on public.google_forms for select
   to anon, authenticated
   using (true);
 
+drop policy if exists "Public read result_published setting" on public.app_settings;
 create policy "Public read result_published setting"
   on public.app_settings for select
   to anon, authenticated
