@@ -34,6 +34,11 @@ const LgedWrittenPanelView = lazy(() =>
     default: m.LgedWrittenPanelView,
   }))
 );
+const WrittenExamPortalView = lazy(() =>
+  import('./components/WrittenExamPortalView').then((m) => ({
+    default: m.WrittenExamPortalView,
+  }))
+);
 const DashboardView = lazy(() =>
   import('./components/DashboardView').then((m) => ({ default: m.DashboardView }))
 );
@@ -348,6 +353,12 @@ export default function App() {
           {activeTab === 'lged-written' && (
             <LgedWrittenPanelView studentAccount={studentAccount} />
           )}
+          {activeTab === 'written-portal' && (
+            <WrittenExamPortalView
+              portalToken={selectedExamId || ''}
+              onNavigate={handleNavigate}
+            />
+          )}
           {activeTab === 'courses' && (
             <CoursesView
               enrolledIds={enrolledIds}
@@ -410,8 +421,10 @@ export default function App() {
         onAuthenticated={handleAuthenticatedStudent}
       />
 
-      {/* Hide floating ad poster during Exam & LGED enrollment form views */}
-      {!isExamView && activeTab !== 'lged-written' && <FloatingAdPoster />}
+      {/* Hide floating ad poster during Exam & LGED enrollment/portal views */}
+      {!isExamView &&
+        activeTab !== 'lged-written' &&
+        activeTab !== 'written-portal' && <FloatingAdPoster />}
 
       {/* Floating WhatsApp Live Chat Button (compact on exam screen) */}
       <a

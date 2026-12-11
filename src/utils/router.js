@@ -2,6 +2,7 @@ const VALID_TABS = new Set([
   'home',
   'exam',
   'lged-written',
+  'written-portal',
   'courses',
   'resources',
   'dashboard',
@@ -37,14 +38,17 @@ export function parseHashRoute(hash = window.location.hash) {
 
   return {
     tab: segment,
-    examId: segment === 'exam' && rawParam ? decodeURIComponent(rawParam) : null,
+    examId:
+      (segment === 'exam' || segment === 'written-portal') && rawParam
+        ? decodeURIComponent(rawParam)
+        : null,
   };
 }
 
 export function buildHashUrl(tab, examId = null) {
   const routeTab = tab === 'upload' ? 'admin' : tab;
-  if (routeTab === 'exam' && examId) {
-    return `#/exam/${encodeURIComponent(examId)}`;
+  if ((routeTab === 'exam' || routeTab === 'written-portal') && examId) {
+    return `#/${routeTab}/${encodeURIComponent(examId)}`;
   }
   if (routeTab === 'home') {
     return '#/home';

@@ -1493,8 +1493,16 @@ create table if not exists public.course_enrollments (
   email text not null,
   trx_id text not null,
   payment_number text not null,
+  status text not null default 'pending',
+  portal_token text unique,
+  verified_at timestamptz,
   created_at timestamptz default now()
 );
+
+alter table public.course_enrollments
+  add column if not exists status text not null default 'pending',
+  add column if not exists portal_token text,
+  add column if not exists verified_at timestamptz;
 
 alter table public.course_enrollments enable row level security;
 revoke all on public.course_enrollments from anon, authenticated;
@@ -1599,6 +1607,9 @@ begin
       'email', email,
       'trxId', trx_id,
       'paymentNumber', payment_number,
+      'status', coalesce(status, 'pending'),
+      'portalToken', portal_token,
+      'verifiedAt', verified_at,
       'createdAt', created_at
     ) as row_obj
     from public.course_enrollments
@@ -1637,3 +1648,415 @@ revoke all on function public.cp_admin_clear_course_enrollments(text) from publi
 grant execute on function public.cp_submit_course_enrollment(text, text, text, text, text, text, text) to anon, authenticated;
 grant execute on function public.cp_admin_get_course_enrollments(text, text, integer, integer) to anon, authenticated;
 grant execute on function public.cp_admin_clear_course_enrollments(text) to anon, authenticated;
+
+-- 9. Written Exam Portal (Verification, Teacher Question PDFs & Student Answer Submissions)
+create or replace function public.cp_admin_verify_course_enrollment(
+  p_token text,
+  p_id bigint
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, extensions, private
+as $$
+declare
+  v_row public.course_enrollments;
+  v_portal_token text;
+begin
+  perform private.require_teacher_session(p_token);
+
+  select * into v_row from public.course_enrollments where id = p_id limit 1;
+  if not found then
+    raise exception 'NOT_FOUND: শিক্ষার্থী রেজিস্ট্রেশনটি পাওয়া যায়নি।';
+  end if;
+
+  v_portal_token := coalesce(nullif(trim(v_row.portal_token), ''), encode(extensions.gen_random_bytes(10), 'hex'));
+
+  update public.course_enrollments
+  set status = 'verified',
+      portal_token = v_portal_token,
+      verified_at = coalesce(verified_at, now())
+  where id = p_id
+  returning * into v_row;
+
+  return jsonb_build_object(
+    'id', v_row.id,
+    'studentName', v_row.student_name,
+    'mobile', v_row.mobile,
+    'email', v_row.email,
+    'trxId', v_row.trx_id,
+    'paymentNumber', v_row.payment_number,
+    'status', v_row.status,
+    'portalToken', v_row.portal_token,
+    'verifiedAt', v_row.verified_at,
+    'createdAt', v_row.created_at
+  );
+end;
+$$;
+
+create or replace function public.cp_admin_delete_course_enrollment(
+  p_token text,
+  p_id bigint
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+begin
+  perform private.require_teacher_session(p_token);
+  delete from public.course_enrollments where id = p_id;
+  return true;
+end;
+$$;
+
+create table if not exists public.written_exams (
+  id text primary key,
+  model_no text not null,
+  title text not null,
+  exam_date_label text,
+  start_time_iso text not null,
+  end_time_iso text not null,
+  question_pdf_url text,
+  question_pdf_name text,
+  updated_at timestamptz default now()
+);
+
+alter table public.written_exams enable row level security;
+revoke all on public.written_exams from anon, authenticated;
+
+create table if not exists public.written_submissions (
+  id bigint generated always as identity primary key,
+  enrollment_id bigint references public.course_enrollments(id) on delete cascade,
+  written_exam_id text not null,
+  student_name text not null,
+  mobile text not null,
+  email text not null,
+  answer_pdf_url text not null,
+  answer_pdf_name text not null,
+  submitted_at timestamptz default now(),
+  unique (enrollment_id, written_exam_id)
+);
+
+alter table public.written_submissions enable row level security;
+revoke all on public.written_submissions from anon, authenticated;
+
+-- Storage bucket for Written Exam Question & Answer PDFs
+insert into storage.buckets (id, name, public)
+values ('written-files', 'written-files', true)
+on conflict (id) do nothing;
+
+drop policy if exists "Public read written-files" on storage.objects;
+create policy "Public read written-files"
+  on storage.objects for select
+  to anon, authenticated
+  using (bucket_id = 'written-files');
+
+drop policy if exists "Public upload written-files" on storage.objects;
+create policy "Public upload written-files"
+  on storage.objects for insert
+  to anon, authenticated
+  with check (bucket_id = 'written-files');
+
+create or replace function public.cp_admin_list_written_exams(p_token text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+begin
+  perform private.require_teacher_session(p_token);
+  return coalesce(
+    (
+      select jsonb_agg(
+        jsonb_build_object(
+          'id', id,
+          'modelNo', model_no,
+          'title', title,
+          'examDateLabel', exam_date_label,
+          'startTimeISO', start_time_iso,
+          'endTimeISO', end_time_iso,
+          'questionPdfUrl', question_pdf_url,
+          'questionPdfName', question_pdf_name,
+          'updatedAt', updated_at
+        )
+        order by model_no asc, id asc
+      )
+      from public.written_exams
+    ),
+    '[]'::jsonb
+  );
+end;
+$$;
+
+create or replace function public.cp_admin_upsert_written_exam(
+  p_token text,
+  p_id text,
+  p_model_no text,
+  p_title text,
+  p_exam_date_label text,
+  p_start_time_iso text,
+  p_end_time_iso text,
+  p_question_pdf_url text default '',
+  p_question_pdf_name text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+declare
+  v_row public.written_exams;
+begin
+  perform private.require_teacher_session(p_token);
+
+  insert into public.written_exams (
+    id, model_no, title, exam_date_label, start_time_iso, end_time_iso,
+    question_pdf_url, question_pdf_name, updated_at
+  )
+  values (
+    trim(p_id), trim(p_model_no), trim(p_title), trim(coalesce(p_exam_date_label, '')),
+    trim(p_start_time_iso), trim(p_end_time_iso),
+    nullif(trim(coalesce(p_question_pdf_url, '')), ''),
+    nullif(trim(coalesce(p_question_pdf_name, '')), ''),
+    now()
+  )
+  on conflict (id) do update set
+    model_no = excluded.model_no,
+    title = excluded.title,
+    exam_date_label = excluded.exam_date_label,
+    start_time_iso = excluded.start_time_iso,
+    end_time_iso = excluded.end_time_iso,
+    question_pdf_url = coalesce(excluded.question_pdf_url, public.written_exams.question_pdf_url),
+    question_pdf_name = coalesce(excluded.question_pdf_name, public.written_exams.question_pdf_name),
+    updated_at = now()
+  returning * into v_row;
+
+  return jsonb_build_object(
+    'id', v_row.id,
+    'modelNo', v_row.model_no,
+    'title', v_row.title,
+    'examDateLabel', v_row.exam_date_label,
+    'startTimeISO', v_row.start_time_iso,
+    'endTimeISO', v_row.end_time_iso,
+    'questionPdfUrl', v_row.question_pdf_url,
+    'questionPdfName', v_row.question_pdf_name,
+    'updatedAt', v_row.updated_at
+  );
+end;
+$$;
+
+create or replace function public.cp_admin_get_written_submissions(
+  p_token text,
+  p_written_exam_id text default 'all'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+begin
+  perform private.require_teacher_session(p_token);
+  return coalesce(
+    (
+      select jsonb_agg(
+        jsonb_build_object(
+          'id', id,
+          'enrollmentId', enrollment_id,
+          'writtenExamId', written_exam_id,
+          'studentName', student_name,
+          'mobile', mobile,
+          'email', email,
+          'answerPdfUrl', answer_pdf_url,
+          'answerPdfName', answer_pdf_name,
+          'submittedAt', submitted_at
+        )
+        order by submitted_at desc
+      )
+      from public.written_submissions
+      where coalesce(nullif(trim(p_written_exam_id), ''), 'all') = 'all'
+         or written_exam_id = trim(p_written_exam_id)
+    ),
+    '[]'::jsonb
+  );
+end;
+$$;
+
+create or replace function public.cp_get_written_portal_state(
+  p_portal_token text default '',
+  p_identifier text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_tok text := trim(coalesce(p_portal_token, ''));
+  v_raw text := trim(coalesce(p_identifier, ''));
+  v_email text := lower(v_raw);
+  v_mobile text := regexp_replace(v_raw, '^88|\s|-|\+', '', 'g');
+  v_enr public.course_enrollments;
+  v_exams jsonb;
+  v_subs jsonb;
+begin
+  if v_tok <> '' then
+    select * into v_enr from public.course_enrollments where portal_token = v_tok limit 1;
+  elsif v_raw <> '' then
+    select * into v_enr
+    from public.course_enrollments
+    where lower(trim(email)) = v_email or mobile = v_mobile
+    order by case when status = 'verified' then 0 else 1 end, created_at desc
+    limit 1;
+  end if;
+
+  if not found then
+    return jsonb_build_object('found', false);
+  end if;
+
+  if coalesce(v_enr.status, 'pending') <> 'verified' then
+    return jsonb_build_object(
+      'found', true,
+      'status', 'pending',
+      'enrollment', jsonb_build_object(
+        'id', v_enr.id,
+        'studentName', v_enr.student_name,
+        'mobile', v_enr.mobile,
+        'email', v_enr.email,
+        'status', coalesce(v_enr.status, 'pending')
+      )
+    );
+  end if;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', w.id,
+        'modelNo', w.model_no,
+        'title', w.title,
+        'examDateLabel', w.exam_date_label,
+        'startTimeISO', w.start_time_iso,
+        'endTimeISO', w.end_time_iso,
+        'questionPdfUrl', case when now() >= w.start_time_iso::timestamptz then w.question_pdf_url else null end,
+        'questionPdfName', case when now() >= w.start_time_iso::timestamptz then w.question_pdf_name else null end,
+        'hasQuestion', (w.question_pdf_url is not null and w.question_pdf_url <> '')
+      )
+      order by w.model_no asc, w.id asc
+    ),
+    '[]'::jsonb
+  ) into v_exams
+  from public.written_exams w;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', s.id,
+        'writtenExamId', s.written_exam_id,
+        'answerPdfUrl', s.answer_pdf_url,
+        'answerPdfName', s.answer_pdf_name,
+        'submittedAt', s.submitted_at
+      )
+    ),
+    '[]'::jsonb
+  ) into v_subs
+  from public.written_submissions s
+  where s.enrollment_id = v_enr.id;
+
+  return jsonb_build_object(
+    'found', true,
+    'status', 'verified',
+    'enrollment', jsonb_build_object(
+      'id', v_enr.id,
+      'studentName', v_enr.student_name,
+      'mobile', v_enr.mobile,
+      'email', v_enr.email,
+      'status', v_enr.status,
+      'portalToken', v_enr.portal_token
+    ),
+    'exams', v_exams,
+    'submissions', v_subs
+  );
+end;
+$$;
+
+create or replace function public.cp_submit_written_answer(
+  p_portal_token text,
+  p_written_exam_id text,
+  p_answer_pdf_url text,
+  p_answer_pdf_name text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_enr public.course_enrollments;
+  v_exam public.written_exams;
+  v_sub public.written_submissions;
+begin
+  select * into v_enr
+  from public.course_enrollments
+  where portal_token = trim(coalesce(p_portal_token, ''))
+    and status = 'verified'
+  limit 1;
+  if not found then
+    raise exception 'UNAUTHORIZED: আপনার পোর্টালটি এখনো ভেরিফাইড নয়।';
+  end if;
+
+  select * into v_exam
+  from public.written_exams
+  where id = trim(coalesce(p_written_exam_id, ''))
+  limit 1;
+  if not found then
+    raise exception 'EXAM_NOT_FOUND: নির্ধারিত পরীক্ষাটি পাওয়া যায়নি।';
+  end if;
+
+  if now() < v_exam.start_time_iso::timestamptz then
+    raise exception 'EXAM_NOT_STARTED: নির্ধারিত সময় শুরু হয়নি।';
+  end if;
+  if now() > v_exam.end_time_iso::timestamptz then
+    raise exception 'EXAM_ENDED: এই পরীক্ষার সময়সীমা শেষ হয়ে গেছে — পোর্টাল এখন আর্কাইভ মোডে আছে।';
+  end if;
+
+  if exists(
+    select 1 from public.written_submissions
+    where enrollment_id = v_enr.id and written_exam_id = v_exam.id
+  ) then
+    raise exception 'ALREADY_SUBMITTED: আপনি ইতিমধ্যেই উত্তরপত্র আপলোড করেছেন। এই পোর্টালটি এখন ফ্রিজ অবস্থায় আছে।';
+  end if;
+
+  insert into public.written_submissions (
+    enrollment_id, written_exam_id, student_name, mobile, email, answer_pdf_url, answer_pdf_name
+  )
+  values (
+    v_enr.id, v_exam.id, v_enr.student_name, v_enr.mobile, v_enr.email,
+    trim(p_answer_pdf_url), trim(p_answer_pdf_name)
+  )
+  returning * into v_sub;
+
+  return jsonb_build_object(
+    'id', v_sub.id,
+    'writtenExamId', v_sub.written_exam_id,
+    'answerPdfUrl', v_sub.answer_pdf_url,
+    'answerPdfName', v_sub.answer_pdf_name,
+    'submittedAt', v_sub.submitted_at
+  );
+end;
+$$;
+
+revoke all on function public.cp_admin_verify_course_enrollment(text, bigint) from public;
+revoke all on function public.cp_admin_delete_course_enrollment(text, bigint) from public;
+revoke all on function public.cp_admin_list_written_exams(text) from public;
+revoke all on function public.cp_admin_upsert_written_exam(text, text, text, text, text, text, text, text, text) from public;
+revoke all on function public.cp_admin_get_written_submissions(text, text) from public;
+revoke all on function public.cp_get_written_portal_state(text, text) from public;
+revoke all on function public.cp_submit_written_answer(text, text, text, text) from public;
+
+grant execute on function public.cp_admin_verify_course_enrollment(text, bigint) to anon, authenticated;
+grant execute on function public.cp_admin_delete_course_enrollment(text, bigint) to anon, authenticated;
+grant execute on function public.cp_admin_list_written_exams(text) to anon, authenticated;
+grant execute on function public.cp_admin_upsert_written_exam(text, text, text, text, text, text, text, text, text) to anon, authenticated;
+grant execute on function public.cp_admin_get_written_submissions(text, text) to anon, authenticated;
+grant execute on function public.cp_get_written_portal_state(text, text) to anon, authenticated;
+grant execute on function public.cp_submit_written_answer(text, text, text, text) to anon, authenticated;

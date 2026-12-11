@@ -1255,3 +1255,357 @@ export async function adminClearCourseEnrollments() {
   writeJson(COURSE_ENROLLMENTS_KEY, []);
   return true;
 }
+
+const WRITTEN_EXAMS_KEY = 'cp_written_exams_v1';
+const WRITTEN_SUBMISSIONS_KEY = 'cp_written_submissions_v1';
+
+export const DEFAULT_WRITTEN_EXAMS = [
+  {
+    id: 'lged-w-1',
+    modelNo: '০১',
+    title: 'মডেল ০১: বাংলা + কনস্ট্রাকশন প্রসেস ও জিওটেকনিক্যাল',
+    examDateLabel: '১৫ ডিসেম্বর ২০২৬ (মঙ্গলবার) • সন্ধ্যা ৭:০০ – রাত ১২:০০',
+    startTimeISO: '2026-12-15T19:00:00+06:00',
+    endTimeISO: '2026-12-16T00:00:00+06:00',
+    questionPdfUrl: '',
+    questionPdfName: '',
+  },
+  {
+    id: 'lged-w-2',
+    modelNo: '০২',
+    title: 'মডেল ০২: বাংলা + স্ট্রাকচারাল মেকানিক্স ও SOM',
+    examDateLabel: '২৩ ডিসেম্বর ২০২৬ (বুধবার) • সন্ধ্যা ৭:০০ – রাত ১২:০০',
+    startTimeISO: '2026-12-23T19:00:00+06:00',
+    endTimeISO: '2026-12-24T00:00:00+06:00',
+    questionPdfUrl: '',
+    questionPdfName: '',
+  },
+  {
+    id: 'lged-w-3',
+    modelNo: '০৩',
+    title: 'মডেল ০৩: ইংরেজি + সার্ভেয়িং ও এনভায়রনমেন্টাল',
+    examDateLabel: '৩০ ডিসেম্বর ২০২৬ (বুধবার) • সন্ধ্যা ৭:০০ – রাত ১২:০০',
+    startTimeISO: '2026-12-30T19:00:00+06:00',
+    endTimeISO: '2026-12-31T00:00:00+06:00',
+    questionPdfUrl: '',
+    questionPdfName: '',
+  },
+  {
+    id: 'lged-w-4',
+    modelNo: '০৪',
+    title: 'মডেল ০৪: ইংরেজি + হাইড্রোলজি ও হাইড্রোলিক্স',
+    examDateLabel: '৬ জানুয়ারি ২০২৭ (বুধবার) • সন্ধ্যা ৭:০০ – রাত ১২:০০',
+    startTimeISO: '2027-01-06T19:00:00+06:00',
+    endTimeISO: '2027-01-07T00:00:00+06:00',
+    questionPdfUrl: '',
+    questionPdfName: '',
+  },
+  {
+    id: 'lged-w-5',
+    modelNo: '০৫',
+    title: 'মডেল ০৫: সাধারণ জ্ঞান (বাংলাদেশ) + এস্টিমেটিং ও TOS',
+    examDateLabel: '১৩ জানুয়ারি ২০২৭ (বুধবার) • সন্ধ্যা ৭:০০ – রাত ১২:০০',
+    startTimeISO: '2027-01-13T19:00:00+06:00',
+    endTimeISO: '2027-01-14T00:00:00+06:00',
+    questionPdfUrl: '',
+    questionPdfName: '',
+  },
+  {
+    id: 'lged-w-6',
+    modelNo: '০৬',
+    title: 'মডেল ০৬: সাধারণ জ্ঞান (আন্তর্জাতিক) + ম্যাটেরিয়ালস ও ফাউন্ডেশন',
+    examDateLabel: '২০ জানুয়ারি ২০২৭ (বুধবার) • সন্ধ্যা ৭:০০ – রাত ১২:০০',
+    startTimeISO: '2027-01-20T19:00:00+06:00',
+    endTimeISO: '2027-01-21T00:00:00+06:00',
+    questionPdfUrl: '',
+    questionPdfName: '',
+  },
+  {
+    id: 'lged-w-7',
+    modelNo: '০৭',
+    title: 'মডেল ০৭: বিজ্ঞান, মুক্তিযুদ্ধ + ডিজাইন ও ট্রান্সপোর্টেশন',
+    examDateLabel: '২৭ জানুয়ারি ২০২৭ (বুধবার) • সন্ধ্যা ৭:০০ – রাত ১২:০০',
+    startTimeISO: '2027-01-27T19:00:00+06:00',
+    endTimeISO: '2027-01-28T00:00:00+06:00',
+    questionPdfUrl: '',
+    questionPdfName: '',
+  },
+  {
+    id: 'lged-w-8',
+    modelNo: '০৮',
+    title: 'মডেল ০৮: পূর্ণাঙ্গ লিখিত মডেল টেস্ট (৫০ নম্বর)',
+    examDateLabel: '৪ ফেব্রুয়ারি ২০২৭ (বৃহস্পতিবার) • সন্ধ্যা ৭:০০ – রাত ১২:০০',
+    startTimeISO: '2027-02-04T19:00:00+06:00',
+    endTimeISO: '2027-02-05T00:00:00+06:00',
+    questionPdfUrl: '',
+    questionPdfName: '',
+  },
+];
+
+export async function uploadWrittenPdfFile(file, folder = 'submissions') {
+  if (!file) throw new Error('অনুগ্রহ করে একটি PDF ফাইল নির্বাচন করুন।');
+  const safeName = `${Date.now()}-${(file.name || 'document.pdf').replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+
+  if (isSupabaseConfigured && supabase) {
+    try {
+      const path = `${folder}/${safeName}`;
+      const { error } = await supabase.storage.from('written-files').upload(path, file, {
+        cacheControl: '3600',
+        upsert: true,
+        contentType: file.type || 'application/pdf',
+      });
+      if (!error) {
+        const { data: pub } = supabase.storage.from('written-files').getPublicUrl(path);
+        if (pub?.publicUrl) {
+          return { url: pub.publicUrl, name: file.name || safeName };
+        }
+      }
+    } catch {
+      // Fall through to Data URL fallback
+    }
+  }
+
+  if (file.size > 2.5 * 1024 * 1024) {
+    throw new Error('ফাইলটি ২.৫ MB-এর বেশি। অনুগ্রহ করে ছোট PDF আপলোড করুন বা Google Drive PDF লিংক দিন।');
+  }
+
+  const dataUrl = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error('ফাইলটি পড়া যায়নি।'));
+    reader.readAsDataURL(file);
+  });
+  return { url: dataUrl, name: file.name || safeName };
+}
+
+export async function adminVerifyCourseEnrollment(id) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_verify_course_enrollment', {
+      p_token: getTeacherToken(),
+      p_id: Number(id),
+    });
+    if (!error && data) {
+      return { ...data, date: formatDateBn(data.createdAt) };
+    }
+    const msg = error?.message || '';
+    const isMissingRpc =
+      error?.code === 'PGRST202' ||
+      error?.code === '42883' ||
+      msg.includes('Could not find the function');
+    if (error && !isMissingRpc) {
+      throw new Error(cleanRpcError(error));
+    }
+  }
+
+  const all = readJson(COURSE_ENROLLMENTS_KEY, []);
+  let updatedRow = null;
+  const next = all.map((r) => {
+    if (r.id === id) {
+      updatedRow = {
+        ...r,
+        status: 'verified',
+        portalToken: r.portalToken || `cp_${Math.random().toString(36).slice(2, 12)}`,
+        verifiedAt: new Date().toISOString(),
+      };
+      return updatedRow;
+    }
+    return r;
+  });
+  writeJson(COURSE_ENROLLMENTS_KEY, next);
+  return updatedRow;
+}
+
+export async function adminDeleteCourseEnrollment(id) {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.rpc('cp_admin_delete_course_enrollment', {
+      p_token: getTeacherToken(),
+      p_id: Number(id),
+    });
+    if (!error) return true;
+    const msg = error?.message || '';
+    const isMissingRpc =
+      error?.code === 'PGRST202' ||
+      error?.code === '42883' ||
+      msg.includes('Could not find the function');
+    if (error && !isMissingRpc) {
+      throw new Error(cleanRpcError(error));
+    }
+  }
+
+  const all = readJson(COURSE_ENROLLMENTS_KEY, []);
+  writeJson(
+    COURSE_ENROLLMENTS_KEY,
+    all.filter((r) => r.id !== id)
+  );
+  return true;
+}
+
+export async function adminListWrittenExams() {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_list_written_exams', {
+      p_token: getTeacherToken(),
+    });
+    if (!error && Array.isArray(data)) {
+      const byId = new Map(data.map((x) => [x.id, x]));
+      const merged = DEFAULT_WRITTEN_EXAMS.map((d) => ({ ...d, ...(byId.get(d.id) || {}) }));
+      data.forEach((x) => {
+        if (!DEFAULT_WRITTEN_EXAMS.some((d) => d.id === x.id)) merged.push(x);
+      });
+      return merged;
+    }
+  }
+  const saved = readJson(WRITTEN_EXAMS_KEY, []);
+  const byId = new Map(saved.map((x) => [x.id, x]));
+  return DEFAULT_WRITTEN_EXAMS.map((d) => ({ ...d, ...(byId.get(d.id) || {}) }));
+}
+
+export async function adminUpsertWrittenExam(exam) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_upsert_written_exam', {
+      p_token: getTeacherToken(),
+      p_id: exam.id,
+      p_model_no: exam.modelNo,
+      p_title: exam.title,
+      p_exam_date_label: exam.examDateLabel || '',
+      p_start_time_iso: exam.startTimeISO,
+      p_end_time_iso: exam.endTimeISO,
+      p_question_pdf_url: exam.questionPdfUrl || '',
+      p_question_pdf_name: exam.questionPdfName || '',
+    });
+    if (!error && data) return data;
+    const msg = error?.message || '';
+    const isMissingRpc =
+      error?.code === 'PGRST202' ||
+      error?.code === '42883' ||
+      msg.includes('Could not find the function');
+    if (error && !isMissingRpc) {
+      throw new Error(cleanRpcError(error));
+    }
+  }
+
+  const saved = readJson(WRITTEN_EXAMS_KEY, []);
+  const next = [exam, ...saved.filter((x) => x.id !== exam.id)];
+  writeJson(WRITTEN_EXAMS_KEY, next);
+  return exam;
+}
+
+export async function adminGetWrittenSubmissions(writtenExamId = 'all') {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_get_written_submissions', {
+      p_token: getTeacherToken(),
+      p_written_exam_id: writtenExamId,
+    });
+    if (!error && Array.isArray(data)) {
+      return data.map((s) => ({ ...s, date: formatDateBn(s.submittedAt) }));
+    }
+  }
+  const all = readJson(WRITTEN_SUBMISSIONS_KEY, []);
+  return (writtenExamId === 'all' ? all : all.filter((s) => s.writtenExamId === writtenExamId)).map(
+    (s) => ({ ...s, date: formatDateBn(s.submittedAt) })
+  );
+}
+
+export async function fetchWrittenPortalState({ portalToken = '', identifier = '' }) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_get_written_portal_state', {
+      p_portal_token: portalToken,
+      p_identifier: identifier,
+    });
+    if (!error && data) {
+      if (data.found && data.status === 'verified') {
+        const byId = new Map((data.exams || []).map((x) => [x.id, x]));
+        const mergedExams = DEFAULT_WRITTEN_EXAMS.map((d) => ({
+          ...d,
+          ...(byId.get(d.id) || {}),
+        }));
+        (data.exams || []).forEach((x) => {
+          if (!DEFAULT_WRITTEN_EXAMS.some((d) => d.id === x.id)) mergedExams.push(x);
+        });
+        return { ...data, exams: mergedExams };
+      }
+      return data;
+    }
+    const msg = error?.message || '';
+    const isMissingRpc =
+      error?.code === 'PGRST202' ||
+      error?.code === '42883' ||
+      msg.includes('Could not find the function');
+    if (error && !isMissingRpc) {
+      throw new Error(cleanRpcError(error));
+    }
+  }
+
+  const all = readJson(COURSE_ENROLLMENTS_KEY, []);
+  const norm = identifier.trim().toLowerCase();
+  const enr = all.find(
+    (r) =>
+      (portalToken && r.portalToken === portalToken) ||
+      (norm && ((r.email || '').toLowerCase() === norm || r.mobile === identifier.trim()))
+  );
+  if (!enr) return { found: false };
+  if (enr.status !== 'verified') return { found: true, status: 'pending', enrollment: enr };
+
+  const savedExams = readJson(WRITTEN_EXAMS_KEY, []);
+  const byId = new Map(savedExams.map((x) => [x.id, x]));
+  const now = Date.now();
+  const exams = DEFAULT_WRITTEN_EXAMS.map((d) => {
+    const merged = { ...d, ...(byId.get(d.id) || {}) };
+    const startMs = new Date(merged.startTimeISO).getTime();
+    const isRevealed = now >= startMs;
+    return {
+      ...merged,
+      hasQuestion: Boolean(merged.questionPdfUrl),
+      questionPdfUrl: isRevealed ? merged.questionPdfUrl : null,
+      questionPdfName: isRevealed ? merged.questionPdfName : null,
+    };
+  });
+  const subs = readJson(WRITTEN_SUBMISSIONS_KEY, []).filter((s) => s.enrollmentId === enr.id);
+  return { found: true, status: 'verified', enrollment: enr, exams, submissions: subs };
+}
+
+export async function submitWrittenAnswer({
+  portalToken,
+  writtenExamId,
+  answerPdfUrl,
+  answerPdfName,
+}) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_submit_written_answer', {
+      p_portal_token: portalToken,
+      p_written_exam_id: writtenExamId,
+      p_answer_pdf_url: answerPdfUrl,
+      p_answer_pdf_name: answerPdfName,
+    });
+    if (!error && data) return data;
+    const msg = error?.message || '';
+    const isMissingRpc =
+      error?.code === 'PGRST202' ||
+      error?.code === '42883' ||
+      msg.includes('Could not find the function');
+    if (error && !isMissingRpc) {
+      throw new Error(cleanRpcError(error));
+    }
+  }
+
+  const allEnr = readJson(COURSE_ENROLLMENTS_KEY, []);
+  const enr = allEnr.find((r) => r.portalToken === portalToken && r.status === 'verified');
+  if (!enr) throw new Error('আপনার পোর্টালটি এখনো ভেরিফাইড নয়।');
+
+  const subs = readJson(WRITTEN_SUBMISSIONS_KEY, []);
+  if (subs.some((s) => s.enrollmentId === enr.id && s.writtenExamId === writtenExamId)) {
+    throw new Error('আপনি ইতিমধ্যেই উত্তরপত্র আপলোড করেছেন।');
+  }
+  const newSub = {
+    id: Date.now(),
+    enrollmentId: enr.id,
+    writtenExamId,
+    studentName: enr.studentName,
+    mobile: enr.mobile,
+    email: enr.email,
+    answerPdfUrl,
+    answerPdfName,
+    submittedAt: new Date().toISOString(),
+  };
+  writeJson(WRITTEN_SUBMISSIONS_KEY, [newSub, ...subs]);
+  return newSub;
+}

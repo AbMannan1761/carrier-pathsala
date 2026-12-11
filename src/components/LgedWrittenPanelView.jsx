@@ -190,6 +190,12 @@ export function LgedWrittenPanelView({ studentAccount }) {
               </span>
             </button>
             <a
+              href="#/written-portal"
+              className="inline-flex items-center gap-2 rounded-xl border border-emerald-300/50 bg-emerald-700/70 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700 font-bn"
+            >
+              <span>লিখিত পরীক্ষা পোর্টালে ঢুকুন →</span>
+            </a>
+            <a
               href="https://wa.me/8801821841009"
               target="_blank"
               rel="noreferrer"

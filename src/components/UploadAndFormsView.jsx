@@ -6,6 +6,7 @@ import { QuestionUploaderSection } from './admin/QuestionUploaderSection';
 import { RegistrationsTableSection } from './admin/RegistrationsTableSection';
 import { ResultControlAndTeachersSection } from './admin/ResultControlAndTeachersSection';
 import { TeacherGuideSection } from './admin/TeacherGuideSection';
+import { WrittenExamsAdminSection } from './admin/WrittenExamsAdminSection';
 
 export function UploadAndFormsView({
   customExams,
@@ -53,6 +54,8 @@ export function UploadAndFormsView({
       <RegistrationsTableSection refreshKey={dataRefreshKey} />
 
       <CourseEnrollmentsSection refreshKey={dataRefreshKey} />
+
+      <WrittenExamsAdminSection refreshKey={dataRefreshKey} />
 
       <MeritListSection refreshKey={dataRefreshKey} onClearedResults={onClearedResults} />
     </div>

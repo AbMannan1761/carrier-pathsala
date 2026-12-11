@@ -1,17 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Check,
+  CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Copy,
   CreditCard,
   Download,
   Loader2,
+  Mail,
   Search,
   Trash2,
 } from 'lucide-react';
 import {
   adminClearCourseEnrollments,
+  adminDeleteCourseEnrollment,
   adminGetCourseEnrollments,
+  adminVerifyCourseEnrollment,
 } from '../../services/platformApi';
+import { buildHashUrl, copyTextToClipboard } from '../../utils/router';
 
 const PAGE_SIZE = 25;
 
@@ -23,6 +30,9 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [verifyingId, setVerifyingId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [copiedId, setCopiedId] = useState(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -55,6 +65,62 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
+  const getPortalUrl = (token) => {
+    const base = `${window.location.origin}${window.location.pathname}`;
+    return `${base}${buildHashUrl('written-portal', token)}`;
+  };
+
+  const handleSendPortalEmail = (row) => {
+    if (!row?.portalToken) return;
+    const portalUrl = getPortalUrl(row.portalToken);
+    const subject = encodeURIComponent('Career Pathshala — আপনার লিখিত পরীক্ষা পোর্টাল সক্রিয় হয়েছে ✓');
+    const body = encodeURIComponent(
+      `আসসালামু আলাইকুম ${row.studentName},\n\n` +
+        `আপনার LGED / HED লিখিত অনলাইন মডেল পরীক্ষার রেজিস্ট্রেশন ও বিকাশ পেমেন্ট (TrxID: ${row.trxId}) সফলভাবে ভেরিফাই করা হয়েছে।\n\n` +
+        `আপনার ব্যক্তিগত লিখিত পরীক্ষা পোর্টাল (Exam Center) লিংক:\n${portalUrl}\n\n` +
+        `নির্ধারিত তারিখে সন্ধ্যা ৭:০০ টা – রাত ১২:০০ টার মধ্যে এই পোর্টালে প্রবেশ করে প্রশ্নপত্র (PDF) দেখে উত্তরপত্র (PDF) আপলোড করতে পারবেন।\n\n` +
+        `শুভেচ্ছান্তে,\nCareer Pathshala (ক্যারিয়ার পাঠশালা)`
+    );
+    window.location.href = `mailto:${encodeURIComponent(row.email || '')}?subject=${subject}&body=${body}`;
+  };
+
+  const handleVerify = async (row) => {
+    setVerifyingId(row.id);
+    try {
+      const updated = await adminVerifyCourseEnrollment(row.id);
+      if (updated) {
+        setItems((prev) => prev.map((it) => (it.id === row.id ? { ...it, ...updated } : it)));
+        handleSendPortalEmail({ ...row, ...updated });
+      }
+    } finally {
+      setVerifyingId(null);
+    }
+  };
+
+  const handleDeleteRow = async (row) => {
+    if (!window.confirm(`আপনি কি নিশ্চিত যে "${row.studentName}"-এর রেজিস্ট্রেশনটি ডিলিট করতে চান?`)) {
+      return;
+    }
+    setDeletingId(row.id);
+    try {
+      await adminDeleteCourseEnrollment(row.id);
+      loadPage();
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleCopyPortal = async (row) => {
+    if (!row?.portalToken) return;
+    try {
+      await copyTextToClipboard(getPortalUrl(row.portalToken));
+      setCopiedId(row.id);
+      setTimeout(() => setCopiedId((prev) => (prev === row.id ? null : prev)), 2000);
+    } catch {
+      // Ignore
+    }
+  };
+
   const handleExportCSV = async () => {
     setExporting(true);
     try {
@@ -79,7 +145,8 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
         'Email',
         'bKash TrxID',
         'Payment Number',
-        'Course',
+        'Status',
+        'Portal Link',
         'Date',
       ];
       const rows = allRows.map((r, i) => [
@@ -89,7 +156,8 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
         `"${(r.email || '').replace(/"/g, '""')}"`,
         `"${(r.trxId || '').replace(/"/g, '""')}"`,
         `"${(r.paymentNumber || '').replace(/"/g, '""')}"`,
-        `"${(r.courseTitle || '').replace(/"/g, '""')}"`,
+        r.status === 'verified' ? 'Verified' : 'Pending',
+        r.portalToken ? getPortalUrl(r.portalToken) : '',
         `"${(r.date || '').replace(/"/g, '""')}"`,
       ]);
       const csv = [headers.join(','), ...rows.map((row) => row.join(','))].join('\n');
@@ -122,7 +190,7 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
             <CreditCard className="h-3.5 w-3.5" /> bKash Course Enrollments ({totalCount})
           </span>
           <h2 className="mt-2 text-xl font-extrabold text-slate-900 font-bn">
-            কোর্স ও বিকাশ পেমেন্ট রেজিস্ট্রেশন তালিকা (LGED / HED)
+            কোর্স ও বিকাশ পেমেন্ট রেজিস্ট্রেশন তালিকা (ভেরিফিকেশন ও পোর্টাল লিংক)
           </h2>
         </div>
 
@@ -158,7 +226,7 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
                 onClick={handleClear}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 font-bn"
               >
-                <Trash2 className="h-3.5 w-3.5" /> তালিকা মুছুন
+                <Trash2 className="h-3.5 w-3.5" /> সব মুছুন
               </button>
             </>
           )}
@@ -178,34 +246,112 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
       ) : (
         <>
           <div className="mt-5 overflow-x-auto">
-            <table className="w-full min-w-[740px] text-left text-sm">
+            <table className="w-full min-w-[920px] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 text-xs text-slate-500 font-bn">
-                  <th className="w-14 py-3 pr-3 text-center">ক্রমিক</th>
-                  <th className="py-3 pr-4">নাম</th>
-                  <th className="py-3 pr-4">ফোন নম্বর</th>
-                  <th className="py-3 pr-4">ইমেইল</th>
-                  <th className="py-3 pr-4">বিকাশ TrxID</th>
-                  <th className="py-3 pr-4">পেমেন্ট নম্বর</th>
-                  <th className="py-3">সময়</th>
+                  <th className="w-12 py-3 pr-2 text-center">ক্রমিক</th>
+                  <th className="py-3 pr-3">নাম</th>
+                  <th className="py-3 pr-3">ফোন ও ইমেইল</th>
+                  <th className="py-3 pr-3">বিকাশ TrxID ও নম্বর</th>
+                  <th className="py-3 pr-3">স্ট্যাটাস</th>
+                  <th className="py-3 pr-3">সময়</th>
+                  <th className="py-3 text-right">ভেরিফাই / ডিলিট</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 font-bn">
-                {items.map((row, idx) => (
-                  <tr key={row.id}>
-                    <td className="py-3 pr-3 text-center text-xs font-extrabold text-slate-500 font-en">
-                      {page * PAGE_SIZE + idx + 1}
-                    </td>
-                    <td className="py-3 pr-4 font-bold text-slate-900">{row.studentName}</td>
-                    <td className="py-3 pr-4 font-bold text-emerald-700 font-en">{row.mobile}</td>
-                    <td className="py-3 pr-4 text-xs text-slate-600 font-en">{row.email}</td>
-                    <td className="py-3 pr-4 font-extrabold text-rose-700 font-en">{row.trxId}</td>
-                    <td className="py-3 pr-4 font-bold text-slate-800 font-en">
-                      {row.paymentNumber}
-                    </td>
-                    <td className="py-3 text-xs text-slate-500">{row.date}</td>
-                  </tr>
-                ))}
+                {items.map((row, idx) => {
+                  const isVerified = row.status === 'verified';
+                  return (
+                    <tr key={row.id}>
+                      <td className="py-3 pr-2 text-center text-xs font-extrabold text-slate-500 font-en">
+                        {page * PAGE_SIZE + idx + 1}
+                      </td>
+                      <td className="py-3 pr-3 font-bold text-slate-900">{row.studentName}</td>
+                      <td className="py-3 pr-3">
+                        <div className="text-xs font-bold text-emerald-700 font-en">
+                          {row.mobile}
+                        </div>
+                        <div className="text-[11px] text-slate-500 font-en">{row.email}</div>
+                      </td>
+                      <td className="py-3 pr-3">
+                        <div className="text-xs font-extrabold text-rose-700 font-en">
+                          {row.trxId}
+                        </div>
+                        <div className="text-[11px] font-semibold text-slate-600 font-en">
+                          {row.paymentNumber}
+                        </div>
+                      </td>
+                      <td className="py-3 pr-3">
+                        {isVerified ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                            <CheckCircle2 className="h-3 w-3" /> Verified
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+                            Pending
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 pr-3 text-xs text-slate-500">{row.date}</td>
+                      <td className="py-3 text-right">
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          {!isVerified ? (
+                            <button
+                              type="button"
+                              disabled={verifyingId === row.id}
+                              onClick={() => handleVerify(row)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                            >
+                              {verifyingId === row.id ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <Check className="h-3 w-3" />
+                              )}
+                              <span>ভেরিফাই</span>
+                            </button>
+                          ) : (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleSendPortalEmail(row)}
+                                title="ইমেইলে পোর্টাল লিংক পাঠান"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+                              >
+                                <Mail className="h-3 w-3" /> ইমেইল
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleCopyPortal(row)}
+                                title="পোর্টাল লিংক কপি করুন"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 hover:bg-slate-50"
+                              >
+                                {copiedId === row.id ? (
+                                  <Check className="h-3 w-3 text-emerald-600" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )}
+                                <span>{copiedId === row.id ? 'কপি' : 'লিংক'}</span>
+                              </button>
+                            </>
+                          )}
+                          <button
+                            type="button"
+                            disabled={deletingId === row.id}
+                            onClick={() => handleDeleteRow(row)}
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-bold text-rose-700 hover:bg-rose-100 disabled:opacity-60"
+                          >
+                            {deletingId === row.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3 w-3" />
+                            )}
+                            <span>ডিলিট</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
