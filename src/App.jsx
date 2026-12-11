@@ -29,6 +29,11 @@ import { navigateHash, parseHashRoute } from './utils/router';
 const CoursesView = lazy(() =>
   import('./components/CoursesView').then((m) => ({ default: m.CoursesView }))
 );
+const LgedWrittenPanelView = lazy(() =>
+  import('./components/LgedWrittenPanelView').then((m) => ({
+    default: m.LgedWrittenPanelView,
+  }))
+);
 const DashboardView = lazy(() =>
   import('./components/DashboardView').then((m) => ({ default: m.DashboardView }))
 );
@@ -339,6 +344,9 @@ export default function App() {
               onAuthenticatedStudent={handleAuthenticatedStudent}
               role={role}
             />
+          )}
+          {activeTab === 'lged-written' && (
+            <LgedWrittenPanelView studentAccount={studentAccount} />
           )}
           {activeTab === 'courses' && (
             <CoursesView

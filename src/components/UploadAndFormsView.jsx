@@ -1,4 +1,5 @@
 import React from 'react';
+import { CourseEnrollmentsSection } from './admin/CourseEnrollmentsSection';
 import { GoogleFormsSection } from './admin/GoogleFormsSection';
 import { MeritListSection } from './admin/MeritListSection';
 import { QuestionUploaderSection } from './admin/QuestionUploaderSection';
@@ -50,6 +51,8 @@ export function UploadAndFormsView({
       />
 
       <RegistrationsTableSection refreshKey={dataRefreshKey} />
+
+      <CourseEnrollmentsSection refreshKey={dataRefreshKey} />
 
       <MeritListSection refreshKey={dataRefreshKey} onClearedResults={onClearedResults} />
     </div>

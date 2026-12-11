@@ -1482,3 +1482,158 @@ $$;
 
 revoke all on function public.cp_admin_reset_student_password(text, text, text) from public;
 grant execute on function public.cp_admin_reset_student_password(text, text, text) to anon, authenticated;
+
+-- 8. Course & bKash Payment Enrollments (LGED / HED Written & Coaching)
+create table if not exists public.course_enrollments (
+  id bigint generated always as identity primary key,
+  course_id text not null default 'lged-hed-written',
+  course_title text not null default 'LGED / HED লিখিত অনলাইন মডেল পরীক্ষা (৮টি পরীক্ষা)',
+  student_name text not null,
+  mobile text not null,
+  email text not null,
+  trx_id text not null,
+  payment_number text not null,
+  created_at timestamptz default now()
+);
+
+alter table public.course_enrollments enable row level security;
+revoke all on public.course_enrollments from anon, authenticated;
+
+create or replace function public.cp_submit_course_enrollment(
+  p_course_id text,
+  p_course_title text,
+  p_student_name text,
+  p_mobile text,
+  p_email text,
+  p_trx_id text,
+  p_payment_number text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name text := trim(coalesce(p_student_name, ''));
+  v_mobile text := regexp_replace(trim(coalesce(p_mobile, '')), '^88|\s|-|\+', '', 'g');
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_trx text := upper(trim(coalesce(p_trx_id, '')));
+  v_pay_num text := regexp_replace(trim(coalesce(p_payment_number, '')), '^88|\s|-|\+', '', 'g');
+  v_row public.course_enrollments;
+begin
+  if length(v_name) < 3 then
+    raise exception 'INVALID_NAME: অনুগ্রহ করে সঠিক পূর্ণ নাম লিখুন।';
+  end if;
+  if v_mobile !~ '^01[3-9][0-9]{8}$' then
+    raise exception 'INVALID_MOBILE: সঠিক ১১ সংখ্যার ফোন নম্বর দিন (যেমন: 017XXXXXXXX)।';
+  end if;
+  if v_email !~ '^[^\s@]+@[^\s@]+\.[^\s@]+$' then
+    raise exception 'INVALID_EMAIL: সঠিক ইমেইল / জিমেইল ঠিকানা দিন।';
+  end if;
+  if length(v_trx) < 5 then
+    raise exception 'INVALID_TRX: সঠিক বিকাশ ট্রানজ্যাকশন আইডি (TrxID) লিখুন।';
+  end if;
+  if v_pay_num !~ '^01[3-9][0-9]{8}$' then
+    raise exception 'INVALID_PAYMENT_NUMBER: যে নম্বর থেকে পেমেন্ট করেছেন, সেই ১১ সংখ্যার নম্বরটি দিন।';
+  end if;
+
+  insert into public.course_enrollments (
+    course_id, course_title, student_name, mobile, email, trx_id, payment_number
+  )
+  values (
+    coalesce(nullif(trim(p_course_id), ''), 'lged-hed-written'),
+    coalesce(nullif(trim(p_course_title), ''), 'LGED / HED লিখিত অনলাইন মডেল পরীক্ষা (৮টি পরীক্ষা)'),
+    v_name, v_mobile, v_email, v_trx, v_pay_num
+  )
+  returning * into v_row;
+
+  return jsonb_build_object(
+    'id', v_row.id,
+    'courseId', v_row.course_id,
+    'courseTitle', v_row.course_title,
+    'studentName', v_row.student_name,
+    'mobile', v_row.mobile,
+    'email', v_row.email,
+    'trxId', v_row.trx_id,
+    'paymentNumber', v_row.payment_number,
+    'createdAt', v_row.created_at
+  );
+end;
+$$;
+
+create or replace function public.cp_admin_get_course_enrollments(
+  p_token text,
+  p_search text default '',
+  p_limit integer default 50,
+  p_offset integer default 0
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+declare
+  v_search text := lower(trim(coalesce(p_search, '')));
+  v_total bigint;
+  v_items jsonb;
+begin
+  perform private.require_teacher_session(p_token);
+
+  select count(*) into v_total
+  from public.course_enrollments
+  where v_search = ''
+     or lower(student_name) like '%' || v_search || '%'
+     or lower(mobile) like '%' || v_search || '%'
+     or lower(email) like '%' || v_search || '%'
+     or lower(trx_id) like '%' || v_search || '%'
+     or lower(payment_number) like '%' || v_search || '%';
+
+  select coalesce(jsonb_agg(row_obj), '[]'::jsonb) into v_items
+  from (
+    select jsonb_build_object(
+      'id', id,
+      'courseId', course_id,
+      'courseTitle', course_title,
+      'studentName', student_name,
+      'mobile', mobile,
+      'email', email,
+      'trxId', trx_id,
+      'paymentNumber', payment_number,
+      'createdAt', created_at
+    ) as row_obj
+    from public.course_enrollments
+    where v_search = ''
+       or lower(student_name) like '%' || v_search || '%'
+       or lower(mobile) like '%' || v_search || '%'
+       or lower(email) like '%' || v_search || '%'
+       or lower(trx_id) like '%' || v_search || '%'
+       or lower(payment_number) like '%' || v_search || '%'
+    order by created_at desc
+    limit greatest(1, least(p_limit, 500))
+    offset greatest(0, p_offset)
+  ) sub;
+
+  return jsonb_build_object('totalCount', v_total, 'items', v_items);
+end;
+$$;
+
+create or replace function public.cp_admin_clear_course_enrollments(p_token text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+begin
+  perform private.require_teacher_session(p_token);
+  delete from public.course_enrollments;
+  return true;
+end;
+$$;
+
+revoke all on function public.cp_submit_course_enrollment(text, text, text, text, text, text, text) from public;
+revoke all on function public.cp_admin_get_course_enrollments(text, text, integer, integer) from public;
+revoke all on function public.cp_admin_clear_course_enrollments(text) from public;
+
+grant execute on function public.cp_submit_course_enrollment(text, text, text, text, text, text, text) to anon, authenticated;
+grant execute on function public.cp_admin_get_course_enrollments(text, text, integer, integer) to anon, authenticated;
+grant execute on function public.cp_admin_clear_course_enrollments(text) to anon, authenticated;

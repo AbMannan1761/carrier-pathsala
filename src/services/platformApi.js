@@ -1145,3 +1145,113 @@ export async function adminClearResults() {
   writeJson(LOCAL_KEYS.results, []);
   return true;
 }
+
+const COURSE_ENROLLMENTS_KEY = 'cp_course_enrollments_v1';
+
+export async function submitCourseEnrollment({
+  courseId = 'lged-hed-written',
+  courseTitle = 'LGED / HED লিখিত অনলাইন মডেল পরীক্ষা (৮টি পরীক্ষা)',
+  studentName,
+  mobile,
+  email,
+  trxId,
+  paymentNumber,
+}) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_submit_course_enrollment', {
+      p_course_id: courseId,
+      p_course_title: courseTitle,
+      p_student_name: studentName,
+      p_mobile: mobile,
+      p_email: email,
+      p_trx_id: trxId,
+      p_payment_number: paymentNumber,
+    });
+    if (!error && data) {
+      return {
+        ...data,
+        date: formatDateBn(data.createdAt),
+      };
+    }
+    const msg = error?.message || '';
+    const isMissingRpc =
+      error?.code === 'PGRST202' ||
+      error?.code === '42883' ||
+      msg.includes('Could not find the function');
+    if (error && !isMissingRpc) {
+      throw new Error(cleanRpcError(error));
+    }
+  }
+
+  const existing = readJson(COURSE_ENROLLMENTS_KEY, []);
+  const row = {
+    id: Date.now(),
+    courseId,
+    courseTitle,
+    studentName: studentName.trim(),
+    mobile: mobile.trim(),
+    email: email.trim().toLowerCase(),
+    trxId: trxId.trim().toUpperCase(),
+    paymentNumber: paymentNumber.trim(),
+    date: formatDateBn(new Date()),
+  };
+  writeJson(COURSE_ENROLLMENTS_KEY, [row, ...existing]);
+  return row;
+}
+
+export async function adminGetCourseEnrollments({ search = '', limit = 50, offset = 0 } = {}) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_get_course_enrollments', {
+      p_token: getTeacherToken(),
+      p_search: search,
+      p_limit: limit,
+      p_offset: offset,
+    });
+    if (!error && data) {
+      return {
+        totalCount: Number(data?.totalCount || 0),
+        items: (data?.items || []).map((r) => ({
+          ...r,
+          date: formatDateBn(r.createdAt),
+        })),
+      };
+    }
+    const msg = error?.message || '';
+    const isMissingRpc =
+      error?.code === 'PGRST202' ||
+      error?.code === '42883' ||
+      msg.includes('Could not find the function');
+    if (error && !isMissingRpc) {
+      throw new Error(cleanRpcError(error));
+    }
+  }
+
+  const all = readJson(COURSE_ENROLLMENTS_KEY, []);
+  const q = search.trim().toLowerCase();
+  const filtered = q
+    ? all.filter(
+        (r) =>
+          (r.studentName || '').toLowerCase().includes(q) ||
+          (r.mobile || '').toLowerCase().includes(q) ||
+          (r.email || '').toLowerCase().includes(q) ||
+          (r.trxId || '').toLowerCase().includes(q) ||
+          (r.paymentNumber || '').toLowerCase().includes(q)
+      )
+    : all;
+  return {
+    totalCount: filtered.length,
+    items: filtered.slice(offset, offset + limit),
+  };
+}
+
+export async function adminClearCourseEnrollments() {
+  if (isSupabaseConfigured && supabase) {
+    const { error } = await supabase.rpc('cp_admin_clear_course_enrollments', {
+      p_token: getTeacherToken(),
+    });
+    if (error) throw new Error(cleanRpcError(error));
+    return true;
+  }
+  writeJson(COURSE_ENROLLMENTS_KEY, []);
+  return true;
+}

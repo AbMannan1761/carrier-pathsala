@@ -162,6 +162,15 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
                 <GraduationCap className="h-5 w-5 shrink-0 text-amber-300" />
                 <span>সকল কোর্স দেখুন</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('lged-written')}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-amber-300/60 bg-amber-500/20 px-5 py-3.5 text-sm font-bold text-amber-200 backdrop-blur-sm transition hover:bg-amber-500/30 sm:w-auto sm:text-base font-bn"
+              >
+                <FileSpreadsheet className="h-5 w-5 shrink-0 text-amber-300" />
+                <span>LGED / HED লিখিত পরীক্ষা (১০০/-)</span>
+              </button>
             </div>
 
             <div className="mx-auto grid max-w-2xl grid-cols-3 gap-3 border-t border-white/15 pt-5 sm:gap-4">

@@ -1,4 +1,12 @@
-const VALID_TABS = new Set(['home', 'exam', 'courses', 'resources', 'dashboard', 'upload']);
+const VALID_TABS = new Set([
+  'home',
+  'exam',
+  'lged-written',
+  'courses',
+  'resources',
+  'dashboard',
+  'upload',
+]);
 
 /**
  * Parses window.location.hash into { tab, examId }.

@@ -17,6 +17,7 @@ import { Logo } from './Logo';
 const BASE_NAV_ITEMS = [
   { id: 'home', label: 'হোম', icon: Home },
   { id: 'exam', label: 'মডেল টেস্ট (MCQ)', icon: ClipboardCheck },
+  { id: 'lged-written', label: 'LGED লিখিত', icon: FileSpreadsheet },
   { id: 'courses', label: 'কোর্সসমূহ', icon: GraduationCap },
   { id: 'resources', label: 'স্টাডি নোটস', icon: BookOpen },
   { id: 'dashboard', label: 'ড্যাশবোর্ড', icon: LayoutDashboard },
