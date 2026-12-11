@@ -410,8 +410,8 @@ export default function App() {
         onAuthenticated={handleAuthenticatedStudent}
       />
 
-      {/* Hide floating ad poster during Exam view so it never distracts or blocks mobile exam controls */}
-      {!isExamView && <FloatingAdPoster />}
+      {/* Hide floating ad poster during Exam & LGED enrollment form views */}
+      {!isExamView && activeTab !== 'lged-written' && <FloatingAdPoster />}
 
       {/* Floating WhatsApp Live Chat Button (compact on exam screen) */}
       <a
