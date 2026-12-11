@@ -151,7 +151,7 @@ export function LgedWrittenPanelView({ studentAccount }) {
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-7xl space-y-8 overflow-x-hidden px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       {/* Header Banner */}
       <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-950 via-teal-900 to-emerald-800 p-6 text-white shadow-lg sm:p-8">
         <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
@@ -202,10 +202,10 @@ export function LgedWrittenPanelView({ studentAccount }) {
         </div>
       </div>
 
-      <div className="grid gap-8 lg:grid-cols-12">
+      <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Enrollment & bKash Form (first on mobile) */}
-        <div className="order-1 lg:order-2 lg:col-span-5">
-          <div className="sticky top-24 rounded-3xl border border-emerald-200 bg-white p-6 shadow-sm">
+        <div className="order-1 min-w-0 lg:order-2 lg:col-span-5">
+          <div className="rounded-3xl border border-emerald-200 bg-white p-4 shadow-sm sm:p-6 lg:sticky lg:top-24">
             <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center font-bn">
               <div className="text-xs font-bold text-rose-700">
                 ৮টি লিখিত মডেল পরীক্ষার মোট ফি: মাত্র ১০০ টাকা
@@ -380,11 +380,11 @@ export function LgedWrittenPanelView({ studentAccount }) {
         </div>
 
         {/* Full 8-Model Written Syllabus & Routine */}
-        <div className="order-2 space-y-5 lg:order-1 lg:col-span-7">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="order-2 min-w-0 space-y-5 lg:order-1 lg:col-span-7">
+          <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="flex items-center gap-2 text-xl font-extrabold text-slate-900 font-bn">
-                <Calendar className="h-5 w-5 text-emerald-600" />
+              <h2 className="flex items-center gap-2 text-lg font-extrabold text-slate-900 sm:text-xl font-bn">
+                <Calendar className="h-5 w-5 shrink-0 text-emerald-600" />
                 LGED / HED লিখিত অনলাইন মডেল পরীক্ষার রুটিন ও সিলেবাস
               </h2>
               <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800 font-bn">
@@ -392,7 +392,49 @@ export function LgedWrittenPanelView({ studentAccount }) {
               </span>
             </div>
 
-            <div className="mt-5 overflow-x-auto">
+            {/* Mobile Stacked Routine Cards (100% readable without horizontal scroll) */}
+            <div className="mt-4 space-y-3 md:hidden">
+              {LGED_ROUTINE.map((row) => (
+                <div
+                  key={row.model}
+                  className={`rounded-2xl border p-4 font-bn ${
+                    row.isFinal
+                      ? 'border-amber-300 bg-amber-50/80'
+                      : 'border-slate-200 bg-slate-50/60'
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-2">
+                    <span className="inline-flex items-center gap-1.5 text-sm font-extrabold text-emerald-900">
+                      <span className="rounded-lg bg-emerald-700 px-2 py-0.5 text-xs text-white">
+                        মডেল {row.model}
+                      </span>
+                      <span>{row.date}</span>
+                    </span>
+                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                      {row.subjectGroup}
+                    </span>
+                  </div>
+                  <div className="mt-2 text-[11px] font-bold text-emerald-700">
+                    সময়: সন্ধ্যা ৭টা – রাত ১২টা (১ ঘণ্টা)
+                  </div>
+                  <div className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-700">
+                    <div className="whitespace-pre-line">
+                      <strong className="text-slate-900">সাধারণ (৩০):</strong>
+                      {'\n'}
+                      {row.generalTopics}
+                    </div>
+                    <div className="whitespace-pre-line border-t border-slate-200/70 pt-1.5">
+                      <strong className="text-slate-900">ডিপার্টমেন্ট — সিভিল (২০):</strong>
+                      {'\n'}
+                      {row.deptTopics}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop / Tablet Full Routine Table */}
+            <div className="mt-5 hidden overflow-x-auto md:block">
               <table className="w-full min-w-[640px] border-collapse border border-slate-200 text-left text-xs">
                 <thead>
                   <tr className="bg-emerald-900 text-white font-bn">
