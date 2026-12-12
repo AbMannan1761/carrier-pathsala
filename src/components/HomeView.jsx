@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Archive,
   ArrowRight,
   Award,
   BookOpenCheck,
   Check,
+  ChevronDown,
+  ChevronUp,
   ClipboardCheck,
   Clock,
   Eye,
@@ -104,6 +107,10 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
   const [copiedExamId, setCopiedExamId] = useState('');
   const [blockedNoticeId, setBlockedNoticeId] = useState('');
   const [lockedModalExam, setLockedModalExam] = useState(null);
+  const [showArchivedExams, setShowArchivedExams] = useState(false);
+
+  const activeExams = exams.filter((ex) => getExamScheduleStatus(ex, nowMs).phase !== 'ended');
+  const archivedExams = exams.filter((ex) => getExamScheduleStatus(ex, nowMs).phase === 'ended');
 
   const handleCopyExamLink = async (examId) => {
     try {
@@ -230,14 +237,54 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
         </div>
 
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {exams.map((ex, idx) => (
+          {/* Featured Card #1: LGED / HED Written Batch (100 Tk) */}
+          <div className="flex flex-col justify-between rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-amber-50 via-white to-emerald-50/40 p-6 shadow-md ring-2 ring-amber-400/20 transition hover:-translate-y-1 hover:shadow-lg">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-bold text-white font-bn">
+                  LGED / HED লিখিত
+                </span>
+                <span className="rounded-full bg-rose-600 px-3 py-1 text-xs font-extrabold text-white font-bn">
+                  ফি: মাত্র ৳১০০ টাকা
+                </span>
+              </div>
+
+              <h3 className="mt-4 text-lg font-extrabold text-slate-900 font-bn">
+                LGED / HED লিখিত অনলাইন মডেল পরীক্ষা (৮টি পরীক্ষা)
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 font-bn">
+                সিভিল ইঞ্জিনিয়ারিং লিখিত প্রস্তুতির ৮টি বিশেষ মডেল টেস্ট • বাংলা, ইংরেজি, সাধারণ জ্ঞান (৩০) + সিভিল (২০) = ৫০ নম্বর।
+              </p>
+
+              <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-slate-700 font-bn">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1">
+                  <Clock className="h-3.5 w-3.5 text-emerald-600" /> ১ ঘণ্টা (সন্ধ্যা ৭টা – রাত ১২টা)
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-emerald-800">
+                  ৮টি পরীক্ষা • ৳১০০/-
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 text-amber-900">
+                  শুরু: ১৫ ডিসেম্বর – ৪ ফেব্রুয়ারি
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-6 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('lged-written')}
+                className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700 font-bn"
+              >
+                <span>এনরোল করুন ও রুটিন দেখুন (৳১০০)</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {activeExams.map((ex) => (
             <div
               key={ex.id}
-              className={`flex flex-col justify-between rounded-3xl border p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md ${
-                idx === 0
-                  ? 'border-emerald-500 bg-gradient-to-b from-emerald-50/70 to-white ring-1 ring-emerald-500/20'
-                  : 'border-slate-200 bg-white'
-              }`}
+              className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
@@ -312,9 +359,7 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
                           ? 'bg-slate-200 text-slate-600 hover:bg-slate-300'
                           : isUpcoming
                             ? 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
-                            : idx === 0
-                              ? 'bg-emerald-600 text-white shadow-sm hover:bg-emerald-700'
-                              : 'bg-slate-900 text-white hover:bg-emerald-600'
+                            : 'bg-slate-900 text-white hover:bg-emerald-600'
                       }`}
                     >
                       {isEnded ? (
@@ -357,6 +402,63 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
             </div>
           ))}
         </div>
+
+        {archivedExams.length > 0 && (
+          <div className="mt-8 rounded-3xl border border-slate-200 bg-slate-50/80 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-slate-700 font-bn">
+                <Archive className="h-4 w-4 text-slate-500" />
+                <span>আর্কাইভ / পূর্ববর্তী সমাপ্ত পরীক্ষাসমূহ ({archivedExams.length}টি)</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowArchivedExams((prev) => !prev)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-100 font-bn"
+              >
+                <span>{showArchivedExams ? 'আর্কাইভ লুকান' : 'আর্কাইভ দেখুন'}</span>
+                {showArchivedExams ? (
+                  <ChevronUp className="h-3.5 w-3.5" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
+
+            {showArchivedExams && (
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {archivedExams.map((ex) => (
+                  <div
+                    key={ex.id}
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-5 opacity-90"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-lg bg-slate-200 px-2.5 py-0.5 text-xs font-bold text-slate-700 font-en">
+                          {ex.category}
+                        </span>
+                        <span className="text-xs font-bold text-slate-500 font-bn">
+                          {ex.questions.length}টি প্রশ্ন
+                        </span>
+                      </div>
+                      <h4 className="mt-3 text-base font-extrabold text-slate-800 font-bn">
+                        {ex.title}
+                      </h4>
+                      <p className="mt-1 text-xs text-slate-500 font-bn">{ex.subtitle}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setLockedModalExam(ex)}
+                      className="mt-4 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-300 font-bn"
+                    >
+                      <Lock className="h-3.5 w-3.5" />
+                      <span>পরীক্ষাটি এখন সচল নয় (আর্কাইভ)</span>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </section>
 
       {/* 3. Core Platform Pillars */}
