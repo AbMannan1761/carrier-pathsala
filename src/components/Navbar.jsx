@@ -30,12 +30,25 @@ export function Navbar({
   enrolledCount,
   examCount,
   role,
+  currentAdmin,
   onOpenTeacherLogin,
   onLogoutTeacher,
   studentAccount,
+  onLogoutStudent,
   onOpenStudentLogin,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const TAB_LABELS = {
+    home: 'হোম পেজ',
+    exam: 'মডেল টেস্ট (MCQ)',
+    'lged-written': 'LGED লিখিত ফর্ম',
+    'written-portal': 'লিখিত পরীক্ষা পোর্টাল',
+    courses: 'কোর্সসমূহ',
+    resources: 'স্টাডি নোটস',
+    dashboard: 'শিক্ষার্থী ড্যাশবোর্ড',
+    upload: 'অ্যাডমিন কন্ট্রোল প্যানেল',
+  };
 
   const visibleNavItems = BASE_NAV_ITEMS.filter(
     (item) => !item.teacherOnly || role === 'teacher'
@@ -48,7 +61,87 @@ export function Navbar({
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+      {/* Fixed Active Panel & Logged-In Identity Strip */}
+      <div
+        className={`border-b px-4 py-1.5 text-[11px] font-bold sm:px-6 lg:px-8 font-bn ${
+          role === 'teacher'
+            ? 'border-emerald-800 bg-emerald-900 text-white'
+            : studentAccount
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
+              : 'border-slate-200 bg-slate-100 text-slate-700'
+        }`}
+      >
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {role === 'teacher' ? (
+              <>
+                <span className="inline-flex items-center gap-1 rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-slate-950">
+                  <ShieldCheck className="h-3 w-3" />
+                  {currentAdmin?.isPrimary ? 'অ্যাডমিন প্যানেল' : 'পরীক্ষক প্যানেল'}
+                </span>
+                <span>
+                  লগইন: <strong>{currentAdmin?.name || currentAdmin?.userId || 'Admin'}</strong>
+                </span>
+              </>
+            ) : studentAccount ? (
+              <>
+                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                  <User className="h-3 w-3" />
+                  শিক্ষার্থী প্যানেল
+                </span>
+                <span>
+                  লগইন:{' '}
+                  <strong className="text-emerald-900">{studentAccount.studentName}</strong>
+                  <span className="ml-1 text-emerald-700 font-en">
+                    ({studentAccount.mobile || studentAccount.email})
+                  </span>
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="inline-flex items-center gap-1 rounded-md bg-slate-700 px-2 py-0.5 text-[10px] font-extrabold text-white">
+                  ভিজিটর মোড
+                </span>
+                <span>কোনো অ্যাকাউন্ট লগইন করা নেই</span>
+              </>
+            )}
+            <span className="hidden opacity-60 sm:inline">•</span>
+            <span className="hidden opacity-90 sm:inline">
+              বর্তমান অবস্থান: <strong>{TAB_LABELS[activeTab] || 'হোম পেজ'}</strong>
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {role === 'teacher' ? (
+              <button
+                type="button"
+                onClick={onLogoutTeacher}
+                className="cursor-pointer rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-rose-600"
+              >
+                অ্যাডমিন লগআউট
+              </button>
+            ) : studentAccount ? (
+              <button
+                type="button"
+                onClick={onLogoutStudent}
+                className="cursor-pointer rounded-md border border-rose-200 bg-white px-2 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-50"
+              >
+                লগআউট / অ্যাকাউন্ট বদলান
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenStudentLogin}
+                className="cursor-pointer rounded-md bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-700"
+              >
+                শিক্ষার্থী লগইন করুন
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
         <button
           onClick={() => handleNav('home')}

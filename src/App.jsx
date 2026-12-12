@@ -310,9 +310,11 @@ export default function App() {
         enrolledCount={enrolledIds.length}
         examCount={myExamCount}
         role={role}
+        currentAdmin={currentAdmin}
         onOpenTeacherLogin={() => setLoginModalOpen(true)}
         onLogoutTeacher={handleLogoutTeacher}
         studentAccount={studentAccount}
+        onLogoutStudent={handleLogoutStudent}
         onOpenStudentLogin={() => setStudentModalOpen(true)}
       />
 
