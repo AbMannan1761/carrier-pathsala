@@ -210,16 +210,31 @@ export function ExamSetupView({
             </div>
 
             <h3 className="text-lg font-bold text-slate-900 font-bn">
-              {studentAccount ? 'পরীক্ষার সেটিংস কনফিগার করুন' : 'পরীক্ষার্থী লগইন ও পরীক্ষা শুরু'}
+              {isTeacher
+                ? 'অ্যাডমিন / পরীক্ষক প্রিভিউ'
+                : studentAccount
+                  ? 'পরীক্ষার সেটিংস কনফিগার করুন'
+                  : 'পরীক্ষার্থী লগইন ও পরীক্ষা শুরু'}
             </h3>
             <p className="mt-0.5 text-xs text-slate-500 font-bn">
-              {studentAccount
-                ? 'আপনার অ্যাকাউন্ট লগইন করা আছে — সরাসরি পরীক্ষা শুরু করুন।'
-                : 'জিমেইল (বা মোবাইল) ও পাসওয়ার্ড দিয়ে লগইন করে সরাসরি পরীক্ষা শুরু করুন।'}
+              {isTeacher
+                ? 'আপনি অ্যাডমিন/পরীক্ষক হিসেবে লগইন আছেন — স্টুডেন্ট লগইন ছাড়াই পরীক্ষা টেস্ট করতে পারবেন।'
+                : studentAccount
+                  ? 'আপনার অ্যাকাউন্ট লগইন করা আছে — সরাসরি পরীক্ষা শুরু করুন।'
+                  : 'জিমেইল (বা মোবাইল) ও পাসওয়ার্ড দিয়ে লগইন করে সরাসরি পরীক্ষা শুরু করুন।'}
             </p>
 
             <div className="mt-4 space-y-3.5">
-              {studentAccount ? (
+              {isTeacher ? (
+                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3.5 font-bn">
+                  <div className="text-xs font-bold text-amber-900">
+                    🛡️ অ্যাডমিন / পরীক্ষক মোড সক্রিয় ✓
+                  </div>
+                  <div className="mt-0.5 text-xs font-medium text-amber-800">
+                    যেকোনো পরীক্ষা সরাসরি শুরু ও যাচাই করা যাবে।
+                  </div>
+                </div>
+              ) : studentAccount ? (
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 font-bn">
                   <div className="text-xs font-bold text-emerald-800">লগইনকৃত পরীক্ষার্থী ✓</div>
                   <div className="mt-0.5 text-sm font-extrabold text-slate-900">
@@ -321,6 +336,7 @@ export function ExamSetupView({
                       value={studentEmail}
                       onChange={(e) => setStudentEmail(e.target.value)}
                       disabled={otpSent}
+                      autoComplete="off"
                       placeholder={
                         authMode === 'login' && loginMethod === 'password'
                           ? 'example@gmail.com বা 017XXXXXXXX'
@@ -359,6 +375,7 @@ export function ExamSetupView({
                           type={showPassword ? 'text' : 'password'}
                           value={studentPassword}
                           onChange={(e) => setStudentPassword(e.target.value)}
+                          autoComplete="new-password"
                           placeholder="আপনার পাসওয়ার্ড লিখুন"
                           className="w-full rounded-xl border border-slate-300 py-2 pl-3.5 pr-10 text-sm font-bold focus:border-emerald-600 focus:outline-none font-en"
                         />
@@ -645,16 +662,17 @@ export function ExamSetupView({
                   )}
                   <span>
                     {!studentAccount &&
+                    !isTeacher &&
                     ((authMode === 'login' && loginMethod === 'password') ||
                       (authMode === 'register' && !emailVerifiedForSync))
                       ? `পরীক্ষা শুরু করুন (${selectedExam.questions.length}টি প্রশ্ন)`
-                      : !studentAccount && emailVerifiedForSync && authMode === 'register'
+                      : !studentAccount && !isTeacher && emailVerifiedForSync && authMode === 'register'
                         ? 'অ্যাকাউন্ট সিঙ্ক করে পরীক্ষা শুরু করুন'
-                        : !studentAccount && !otpSent
+                        : !studentAccount && !isTeacher && !otpSent
                           ? otpCooldownSec > 0
                             ? `অপেক্ষা করুন (${otpCooldownSec} সেকেন্ড)`
                             : 'জিমেইলে রিসেট OTP পাঠান'
-                          : !studentAccount && otpSent
+                          : !studentAccount && !isTeacher && otpSent
                             ? 'পাসওয়ার্ড রিসেট করে পরীক্ষা শুরু করুন'
                             : `পরীক্ষা শুরু করুন (${selectedExam.questions.length}টি প্রশ্ন)`}
                   </span>

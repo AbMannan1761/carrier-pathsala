@@ -379,7 +379,16 @@ export function ExamEngine({
       );
       return;
     }
-    let activeStudent = studentAccount;
+    let activeStudent =
+      studentAccount ||
+      (role === 'teacher'
+        ? {
+            userId: 'teacher-preview',
+            studentName: 'অ্যাডমিন / পরীক্ষক (টেস্ট)',
+            mobile: '01000000000',
+            department: 'Admin / Examiner',
+          }
+        : null);
     setFormError('');
 
     const isPasswordLogin = !activeStudent && authMode === 'login' && loginMethod === 'password';
