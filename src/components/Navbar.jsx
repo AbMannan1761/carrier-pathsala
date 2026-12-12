@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeftRight,
   BookOpen,
   ClipboardCheck,
   FileSpreadsheet,
@@ -38,6 +39,32 @@ export function Navbar({
   onOpenStudentLogin,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  const isPrimaryAdmin = role === 'teacher' && Boolean(currentAdmin?.isPrimary);
+  const isTeacher = role === 'teacher';
+  const badgeCode = isPrimaryAdmin ? 'AD' : isTeacher ? 'TR' : studentAccount ? 'ST' : '';
+  const roleLabel = isPrimaryAdmin
+    ? 'অ্যাডমিন প্যানেল'
+    : isTeacher
+      ? 'পরীক্ষক প্যানেল'
+      : studentAccount
+        ? 'শিক্ষার্থী প্যানেল'
+        : 'অতিথি (লগইন নেই)';
+  const displayName = isTeacher
+    ? currentAdmin?.name || currentAdmin?.userId || 'Admin'
+    : studentAccount?.studentName || 'লগইন করা নেই';
 
   const TAB_LABELS = {
     home: 'হোম পেজ',
@@ -62,87 +89,7 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-      {/* Fixed Active Panel & Logged-In Identity Strip */}
-      <div
-        className={`border-b px-4 py-1.5 text-[11px] font-bold sm:px-6 lg:px-8 font-bn ${
-          role === 'teacher'
-            ? 'border-emerald-800 bg-emerald-900 text-white'
-            : studentAccount
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-950'
-              : 'border-slate-200 bg-slate-100 text-slate-700'
-        }`}
-      >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {role === 'teacher' ? (
-              <>
-                <span className="inline-flex items-center gap-1 rounded-md bg-amber-400 px-2 py-0.5 text-[10px] font-extrabold text-slate-950">
-                  <ShieldCheck className="h-3 w-3" />
-                  {currentAdmin?.isPrimary ? 'অ্যাডমিন প্যানেল' : 'পরীক্ষক প্যানেল'}
-                </span>
-                <span>
-                  লগইন: <strong>{currentAdmin?.name || currentAdmin?.userId || 'Admin'}</strong>
-                </span>
-              </>
-            ) : studentAccount ? (
-              <>
-                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white">
-                  <User className="h-3 w-3" />
-                  শিক্ষার্থী প্যানেল
-                </span>
-                <span>
-                  লগইন:{' '}
-                  <strong className="text-emerald-900">{studentAccount.studentName}</strong>
-                  <span className="ml-1 text-emerald-700 font-en">
-                    ({studentAccount.mobile || studentAccount.email})
-                  </span>
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="inline-flex items-center gap-1 rounded-md bg-slate-700 px-2 py-0.5 text-[10px] font-extrabold text-white">
-                  ভিজিটর মোড
-                </span>
-                <span>কোনো অ্যাকাউন্ট লগইন করা নেই</span>
-              </>
-            )}
-            <span className="hidden opacity-60 sm:inline">•</span>
-            <span className="hidden opacity-90 sm:inline">
-              বর্তমান অবস্থান: <strong>{TAB_LABELS[activeTab] || 'হোম পেজ'}</strong>
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {role === 'teacher' ? (
-              <button
-                type="button"
-                onClick={onLogoutTeacher}
-                className="cursor-pointer rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-bold text-white hover:bg-rose-600"
-              >
-                অ্যাডমিন লগআউট
-              </button>
-            ) : studentAccount ? (
-              <button
-                type="button"
-                onClick={onLogoutStudent}
-                className="cursor-pointer rounded-md border border-rose-200 bg-white px-2 py-0.5 text-[10px] font-bold text-rose-700 hover:bg-rose-50"
-              >
-                লগআউট / অ্যাকাউন্ট বদলান
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onOpenStudentLogin}
-                className="cursor-pointer rounded-md bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white hover:bg-emerald-700"
-              >
-                শিক্ষার্থী লগইন করুন
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
         <button
           onClick={() => handleNav('home')}
           className="cursor-pointer text-left focus:outline-none"
@@ -191,52 +138,186 @@ export function Navbar({
           })}
         </nav>
 
-        {/* Role Switcher / Teacher Login */}
-        <div className="hidden items-center gap-2 lg:flex">
+        {/* Right-Corner Circular Role Badge + Menu (Desktop & Mobile) */}
+        <div className="flex items-center gap-2">
           <a
             href="./student-guide.html"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 font-bn whitespace-nowrap"
+            className="hidden items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-100 lg:inline-flex font-bn whitespace-nowrap"
           >
             <span>নির্দেশনা</span>
           </a>
-          {role === 'teacher' ? (
-            <button
-              onClick={onLogoutTeacher}
-              className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 font-bn whitespace-nowrap"
-              title="লগআউট"
-            >
-              <LogOut className="h-3.5 w-3.5" /> লগআউট
-            </button>
-          ) : (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={studentAccount ? () => handleNav('dashboard') : onOpenStudentLogin}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-800 transition hover:bg-emerald-50 font-bn whitespace-nowrap"
-              >
-                <User className="h-3.5 w-3.5 text-emerald-600" />
-                <span>{studentAccount ? studentAccount.studentName : 'শিক্ষার্থী লগইন'}</span>
-              </button>
-              <button
-                onClick={onOpenTeacherLogin}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-800 font-bn whitespace-nowrap"
-              >
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span>শিক্ষক লগইন</span>
-              </button>
-            </div>
-          )}
-        </div>
 
-        {/* Mobile menu button */}
-        <button
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="shrink-0 cursor-pointer rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 lg:hidden"
-          aria-label="Toggle Menu"
-        >
-          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
+          <div ref={profileMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setProfileMenuOpen((prev) => !prev)}
+              title={`${roleLabel}: ${displayName}`}
+              aria-label="অ্যাকাউন্ট ও প্যানেল মেনু"
+              className={`relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 text-xs font-extrabold shadow-xs transition hover:scale-105 font-en ${
+                isPrimaryAdmin
+                  ? 'border-amber-400 bg-emerald-900 text-amber-300'
+                  : isTeacher
+                    ? 'border-emerald-400 bg-teal-800 text-white'
+                    : studentAccount
+                      ? 'border-emerald-500 bg-emerald-600 text-white'
+                      : 'border-slate-300 bg-slate-100 text-slate-600 hover:border-emerald-400'
+              }`}
+            >
+              {badgeCode || <User className="h-4 w-4" />}
+              <span
+                className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-white ${
+                  isTeacher || studentAccount ? 'bg-emerald-400' : 'bg-slate-400'
+                }`}
+              />
+            </button>
+
+            {profileMenuOpen && (
+              <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xl z-50 font-bn">
+                <div className="border-b border-slate-100 pb-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-extrabold ${
+                        isPrimaryAdmin
+                          ? 'bg-amber-100 text-amber-900'
+                          : isTeacher
+                            ? 'bg-teal-100 text-teal-900'
+                            : studentAccount
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {roleLabel} {badgeCode ? `(${badgeCode})` : ''}
+                    </span>
+                    <span className="text-[10px] font-semibold text-slate-400">
+                      {TAB_LABELS[activeTab] || 'হোম পেজ'}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 text-sm font-extrabold text-slate-900">
+                    {displayName}
+                  </div>
+                  {studentAccount && !isTeacher && (
+                    <div className="text-[11px] font-semibold text-slate-500 font-en">
+                      {studentAccount.mobile || studentAccount.email}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-2.5 space-y-1.5 text-xs font-bold">
+                  {isTeacher ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          handleNav('upload');
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-slate-700 hover:bg-emerald-50 hover:text-emerald-800"
+                      >
+                        <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                        <span>অ্যাডমিন প্যানেল খুলুন</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          onLogoutTeacher();
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-rose-600 hover:bg-rose-50"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        <span>লগআউট ({badgeCode})</span>
+                      </button>
+                    </>
+                  ) : studentAccount ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          handleNav('dashboard');
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-slate-700 hover:bg-emerald-50 hover:text-emerald-800"
+                      >
+                        <LayoutDashboard className="h-4 w-4 text-emerald-600" />
+                        <span>শিক্ষার্থী ড্যাশবোর্ড</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          onLogoutStudent();
+                          onOpenStudentLogin();
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-slate-700 hover:bg-amber-50 hover:text-amber-900"
+                      >
+                        <ArrowLeftRight className="h-4 w-4 text-amber-600" />
+                        <span>অ্যাকাউন্ট বদলান</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          onOpenTeacherLogin();
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-slate-700 hover:bg-slate-100"
+                      >
+                        <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                        <span>শিক্ষক / অ্যাডমিন লগইন</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          onLogoutStudent();
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-rose-600 hover:bg-rose-50"
+                      >
+                        <LogOut className="h-4 w-4" />
+                        <span>লগআউট</span>
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          onOpenStudentLogin();
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-left text-emerald-800 hover:bg-emerald-100"
+                      >
+                        <User className="h-4 w-4 text-emerald-600" />
+                        <span>শিক্ষার্থী লগইন (ST)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          onOpenTeacherLogin();
+                        }}
+                        className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-slate-700 hover:bg-slate-100"
+                      >
+                        <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                        <span>শিক্ষক / অ্যাডমিন লগইন (AD/TR)</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Mobile menu button */}
+          <button
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="shrink-0 cursor-pointer rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 lg:hidden"
+            aria-label="Toggle Menu"
+          >
+            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile Nav */}
