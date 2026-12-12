@@ -7,10 +7,12 @@ import {
   Copy,
   CreditCard,
   Download,
+  Eye,
   Loader2,
   Mail,
   Search,
   Trash2,
+  X,
 } from 'lucide-react';
 import {
   adminClearCourseEnrollments,
@@ -19,6 +21,7 @@ import {
   adminVerifyCourseEnrollment,
 } from '../../services/platformApi';
 import { buildHashUrl, copyTextToClipboard } from '../../utils/router';
+import { WrittenExamPortalView } from '../WrittenExamPortalView';
 
 const PAGE_SIZE = 25;
 
@@ -33,6 +36,9 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
   const [verifyingId, setVerifyingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
+  const [actionError, setActionError] = useState('');
+  const [actionSuccess, setActionSuccess] = useState('');
+  const [previewStudent, setPreviewStudent] = useState(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -86,12 +92,17 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
 
   const handleVerify = async (row) => {
     setVerifyingId(row.id);
+    setActionError('');
+    setActionSuccess('');
     try {
       const updated = await adminVerifyCourseEnrollment(row.id);
-      if (updated) {
-        setItems((prev) => prev.map((it) => (it.id === row.id ? { ...it, ...updated } : it)));
-        handleSendPortalEmail({ ...row, ...updated });
-      }
+      const nextRow = updated ? { ...row, ...updated, status: 'verified' } : { ...row, status: 'verified' };
+      setItems((prev) => prev.map((it) => (it.id === row.id ? nextRow : it)));
+      setActionSuccess(
+        `✓ "${row.studentName}" ভেরিফাইড হয়েছে! এখন "স্টুডেন্ট প্যানেল" বা "ইমেইল" বাটনে ক্লিক করে তার পোর্টাল দেখতে ও লিংক পাঠাতে পারবেন।`
+      );
+    } catch (err) {
+      setActionError(err?.message || 'ভেরিফাই করা যায়নি। অনুগ্রহ করে Supabase SQL Editor-এ নতুন schema রান করুন।');
     } finally {
       setVerifyingId(null);
     }
@@ -102,9 +113,14 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
       return;
     }
     setDeletingId(row.id);
+    setActionError('');
+    setActionSuccess('');
     try {
       await adminDeleteCourseEnrollment(row.id);
+      setActionSuccess(`"${row.studentName}"-এর রেজিস্ট্রেশন মুছে ফেলা হয়েছে।`);
       loadPage();
+    } catch (err) {
+      setActionError(err?.message || 'ডিলিট করা যায়নি।');
     } finally {
       setDeletingId(null);
     }
@@ -233,6 +249,18 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
         </div>
       </div>
 
+      {actionError && (
+        <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 font-bn">
+          {actionError}
+        </div>
+      )}
+
+      {actionSuccess && (
+        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800 font-bn">
+          {actionSuccess}
+        </div>
+      )}
+
       {loading ? (
         <div className="mt-6 flex items-center justify-center gap-2 py-8 text-xs font-bold text-slate-500 font-bn">
           <Loader2 className="h-4 w-4 animate-spin text-emerald-600" /> তালিকা লোড হচ্ছে...
@@ -295,6 +323,15 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
                       <td className="py-3 pr-3 text-xs text-slate-500">{row.date}</td>
                       <td className="py-3 text-right">
                         <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewStudent(row)}
+                            title="স্টুডেন্ট প্যানেল কেমন দেখাচ্ছে তা দেখুন"
+                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-bold text-indigo-800 hover:bg-indigo-100"
+                          >
+                            <Eye className="h-3 w-3" />
+                            <span>স্টুডেন্ট প্যানেল</span>
+                          </button>
                           {!isVerified ? (
                             <button
                               type="button"
@@ -382,6 +419,35 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
             </div>
           )}
         </>
+      )}
+      {previewStudent && (
+        <div
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/70 p-3 backdrop-blur-xs sm:p-6"
+          onClick={() => setPreviewStudent(null)}
+        >
+          <div
+            className="relative my-4 w-full max-w-6xl rounded-3xl bg-slate-50 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 flex items-center justify-between rounded-t-3xl border-b border-slate-200 bg-white px-5 py-3.5">
+              <div className="text-sm font-extrabold text-slate-900 font-bn">
+                স্টুডেন্ট প্যানেল প্রিভিউ: {previewStudent.studentName}
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewStudent(null)}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-xl border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200 font-bn"
+              >
+                <X className="h-4 w-4" /> বন্ধ করুন
+              </button>
+            </div>
+            <WrittenExamPortalView
+              portalToken={previewStudent.portalToken || ''}
+              previewEnrollment={previewStudent}
+              isAdminPreview={true}
+            />
+          </div>
+        </div>
       )}
     </section>
   );

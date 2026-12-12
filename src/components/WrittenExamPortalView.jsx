@@ -12,15 +12,21 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  DEFAULT_WRITTEN_EXAMS,
   fetchWrittenPortalState,
   submitWrittenAnswer,
   uploadWrittenPdfFile,
 } from '../services/platformApi';
 import { formatCountdownCompact, getExamScheduleStatus } from './exam/examUtils';
 
-export function WrittenExamPortalView({ portalToken = '', onNavigate }) {
+export function WrittenExamPortalView({
+  portalToken = '',
+  previewEnrollment = null,
+  isAdminPreview = false,
+  onNavigate,
+}) {
   const [identifier, setIdentifier] = useState('');
-  const [loading, setLoading] = useState(Boolean(portalToken));
+  const [loading, setLoading] = useState(Boolean(portalToken || previewEnrollment));
   const [portalState, setPortalState] = useState(null);
   const [error, setError] = useState('');
   const [uploadingExamId, setUploadingExamId] = useState('');
@@ -54,8 +60,10 @@ export function WrittenExamPortalView({ portalToken = '', onNavigate }) {
   useEffect(() => {
     if (portalToken) {
       loadPortal(portalToken, '');
+    } else if (isAdminPreview && previewEnrollment) {
+      loadPortal('', previewEnrollment.mobile || previewEnrollment.email || '');
     }
-  }, [portalToken, loadPortal]);
+  }, [portalToken, isAdminPreview, previewEnrollment, loadPortal]);
 
   const handleLookup = (e) => {
     e.preventDefault();
@@ -91,8 +99,24 @@ export function WrittenExamPortalView({ portalToken = '', onNavigate }) {
     }
   };
 
+  const effectivePortalState =
+    isAdminPreview &&
+    previewEnrollment &&
+    (!portalState?.found || portalState?.status !== 'verified')
+      ? {
+          found: true,
+          status: 'verified',
+          enrollment: {
+            ...previewEnrollment,
+            status: previewEnrollment.status || 'pending',
+          },
+          exams: portalState?.exams?.length ? portalState.exams : DEFAULT_WRITTEN_EXAMS,
+          submissions: portalState?.submissions || [],
+        }
+      : portalState;
+
   const submissionsMap = new Map(
-    (portalState?.submissions || []).map((s) => [s.writtenExamId, s])
+    (effectivePortalState?.submissions || []).map((s) => [s.writtenExamId, s])
   );
 
   return (
@@ -124,7 +148,7 @@ export function WrittenExamPortalView({ portalToken = '', onNavigate }) {
       </div>
 
       {/* Lookup Card when no token or not loaded */}
-      {(!portalState || !portalState.found) && (
+      {!isAdminPreview && (!effectivePortalState || !effectivePortalState.found) && (
         <div className="mx-auto max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-lg font-extrabold text-slate-900 font-bn">
             আপনার পোর্টালে প্রবেশ করুন
@@ -161,21 +185,26 @@ export function WrittenExamPortalView({ portalToken = '', onNavigate }) {
       )}
 
       {/* Pending Verification State */}
-      {portalState?.found && portalState.status !== 'verified' && (
+      {!isAdminPreview && effectivePortalState?.found && effectivePortalState.status !== 'verified' && (
         <div className="mx-auto max-w-xl rounded-3xl border border-amber-200 bg-amber-50 p-6 text-center shadow-sm font-bn">
           <Clock className="mx-auto h-10 w-10 text-amber-600" />
           <h2 className="mt-3 text-lg font-extrabold text-amber-950">
             আপনার রেজিস্ট্রেশন ভেরিফিকেশন পেন্ডিং আছে
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-amber-900">
-            প্রিয় <strong>{portalState.enrollment?.studentName}</strong>, আপনার বিকাশ পেমেন্ট তথ্য জমা হয়েছে। অ্যাডমিন প্যানেল থেকে ভেরিফাই করা মাত্রই আপনার পোর্টাল সক্রিয় হবে এবং ইমেইলে লিংক পৌঁছে যাবে।
+            প্রিয় <strong>{effectivePortalState.enrollment?.studentName}</strong>, আপনার বিকাশ পেমেন্ট তথ্য জমা হয়েছে। অ্যাডমিন প্যানেল থেকে ভেরিফাই করা মাত্রই আপনার পোর্টাল সক্রিয় হবে এবং ইমেইলে লিংক পৌঁছে যাবে।
           </p>
         </div>
       )}
 
       {/* Verified Student Individual Portal with 8 Exam Rows */}
-      {portalState?.found && portalState.status === 'verified' && (
+      {effectivePortalState?.found && effectivePortalState.status === 'verified' && (
         <div className="space-y-5">
+          {isAdminPreview && (
+            <div className="rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-xs font-bold text-indigo-900 font-bn">
+              👁️ অ্যাডমিন প্রিভিউ মোড — {effectivePortalState.enrollment.studentName}-এর ব্যক্তিগত পোর্টালটি যেমন দেখাবে (স্ট্যাটাস: {previewEnrollment?.status === 'verified' ? 'Verified ✓' : 'Pending — ভেরিফাই করলে শিক্ষার্থী প্রবেশ করতে পারবে'})
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4 font-bn">
             <div>
               <div className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800">
@@ -183,14 +212,14 @@ export function WrittenExamPortalView({ portalToken = '', onNavigate }) {
                 ভেরিফাইড পরীক্ষার্থী পোর্টাল
               </div>
               <div className="mt-0.5 text-lg font-extrabold text-slate-900">
-                {portalState.enrollment.studentName}
+                {effectivePortalState.enrollment.studentName}
               </div>
               <div className="text-xs font-semibold text-slate-600 font-en">
-                {portalState.enrollment.mobile} • {portalState.enrollment.email}
+                {effectivePortalState.enrollment.mobile} • {effectivePortalState.enrollment.email}
               </div>
             </div>
             <span className="rounded-xl bg-white px-3.5 py-2 text-xs font-bold text-emerald-800 shadow-2xs">
-              মোট পরীক্ষা: {(portalState.exams || []).length}টি • সম্পন্ন: {submissionsMap.size}টি
+              মোট পরীক্ষা: {(effectivePortalState.exams || []).length}টি • সম্পন্ন: {submissionsMap.size}টি
             </span>
           </div>
 
@@ -207,7 +236,7 @@ export function WrittenExamPortalView({ portalToken = '', onNavigate }) {
 
           {/* 8 Long Horizontal Model Cards / Rows */}
           <div className="space-y-3">
-            {(portalState.exams || []).map((ex) => {
+            {(effectivePortalState.exams || []).map((ex) => {
               const schedule = getExamScheduleStatus(ex, nowMs);
               const submission = submissionsMap.get(ex.id);
               const isSubmitted = Boolean(submission);

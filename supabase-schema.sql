@@ -1670,7 +1670,10 @@ begin
     raise exception 'NOT_FOUND: শিক্ষার্থী রেজিস্ট্রেশনটি পাওয়া যায়নি।';
   end if;
 
-  v_portal_token := coalesce(nullif(trim(v_row.portal_token), ''), encode(extensions.gen_random_bytes(10), 'hex'));
+  v_portal_token := coalesce(
+    nullif(trim(v_row.portal_token), ''),
+    substr(md5(random()::text || clock_timestamp()::text || v_row.id::text), 1, 20)
+  );
 
   update public.course_enrollments
   set status = 'verified',
