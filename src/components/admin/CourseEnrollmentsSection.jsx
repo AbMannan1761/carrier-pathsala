@@ -20,6 +20,7 @@ import {
   adminGetCourseEnrollments,
   adminVerifyCourseEnrollment,
 } from '../../services/platformApi';
+import { isSupabaseConfigured, supabase } from '../../lib/supabaseClient';
 import { buildHashUrl, copyTextToClipboard } from '../../utils/router';
 import { WrittenExamPortalView } from '../WrittenExamPortalView';
 
@@ -34,6 +35,7 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [verifyingId, setVerifyingId] = useState(null);
+  const [emailingId, setEmailingId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [copiedId, setCopiedId] = useState(null);
   const [actionError, setActionError] = useState('');
@@ -76,9 +78,34 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
     return `${base}${buildHashUrl('written-portal', token)}`;
   };
 
-  const handleSendPortalEmail = (row) => {
+  const handleSendPortalEmail = async (row, { autoTriggered = false } = {}) => {
     if (!row?.portalToken) return;
     const portalUrl = getPortalUrl(row.portalToken);
+    setEmailingId(row.id);
+
+    if (isSupabaseConfigured && supabase && row.email) {
+      try {
+        const { data, error } = await supabase.functions.invoke('send-portal-email', {
+          body: {
+            to: row.email,
+            studentName: row.studentName,
+            trxId: row.trxId,
+            portalUrl,
+          },
+        });
+        if (!error && data?.sent) {
+          setEmailingId(null);
+          setActionSuccess(
+            `✓ ${row.studentName}-এর ইমেইলে (${row.email}) carrierpathsala@gmail.com থেকে পোর্টাল লিংক পাঠানো হয়েছে!`
+          );
+          return true;
+        }
+      } catch {
+        // Fall back to mailto below if Edge Function is not deployed yet
+      }
+    }
+
+    setEmailingId(null);
     const subject = encodeURIComponent('Career Pathshala — আপনার লিখিত পরীক্ষা পোর্টাল সক্রিয় হয়েছে ✓');
     const body = encodeURIComponent(
       `আসসালামু আলাইকুম ${row.studentName},\n\n` +
@@ -88,6 +115,10 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
         `শুভেচ্ছান্তে,\nCareer Pathshala (ক্যারিয়ার পাঠশালা)`
     );
     window.location.href = `mailto:${encodeURIComponent(row.email || '')}?subject=${subject}&body=${body}`;
+    if (!autoTriggered) {
+      setActionSuccess(`ইমেইল অ্যাপে ${row.email}-এর জন্য পোর্টাল লিংক মেইল প্রস্তুত করা হয়েছে।`);
+    }
+    return false;
   };
 
   const handleVerify = async (row) => {
@@ -98,9 +129,12 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
       const updated = await adminVerifyCourseEnrollment(row.id);
       const nextRow = updated ? { ...row, ...updated, status: 'verified' } : { ...row, status: 'verified' };
       setItems((prev) => prev.map((it) => (it.id === row.id ? nextRow : it)));
-      setActionSuccess(
-        `✓ "${row.studentName}" ভেরিফাইড হয়েছে! এখন "স্টুডেন্ট প্যানেল" বা "ইমেইল" বাটনে ক্লিক করে তার পোর্টাল দেখতে ও লিংক পাঠাতে পারবেন।`
-      );
+      const autoSent = await handleSendPortalEmail(nextRow, { autoTriggered: true });
+      if (!autoSent) {
+        setActionSuccess(
+          `✓ "${row.studentName}" ভেরিফাইড হয়েছে! স্বয়ংক্রিয় ব্যাকগ্রাউন্ড মেইল চালু করতে send-portal-email Edge Function ডিপ্লয় করুন (অথবা ওপেন হওয়া ইমেইল অ্যাপ থেকে পাঠিয়ে দিন)।`
+        );
+      }
     } catch (err) {
       setActionError(err?.message || 'ভেরিফাই করা যায়নি। অনুগ্রহ করে Supabase SQL Editor-এ নতুন schema রান করুন।');
     } finally {
@@ -350,11 +384,17 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
                             <>
                               <button
                                 type="button"
+                                disabled={emailingId === row.id}
                                 onClick={() => handleSendPortalEmail(row)}
-                                title="ইমেইলে পোর্টাল লিংক পাঠান"
-                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100"
+                                title="carrierpathsala@gmail.com থেকে পোর্টাল লিংক পাঠান"
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-60"
                               >
-                                <Mail className="h-3 w-3" /> ইমেইল
+                                {emailingId === row.id ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Mail className="h-3 w-3" />
+                                )}
+                                <span>{emailingId === row.id ? 'পাঠাচ্ছে...' : 'ইমেইল'}</span>
                               </button>
                               <button
                                 type="button"

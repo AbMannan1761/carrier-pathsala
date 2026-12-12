@@ -1,0 +1,89 @@
+// Supabase Edge Function: send-portal-email
+// Sends Verified Written Exam Portal Link automatically via carrierpathsala@gmail.com SMTP
+// Deploy: supabase functions deploy send-portal-email --no-verify-jwt
+// Secrets:
+//   supabase secrets set GMAIL_USER=carrierpathsala@gmail.com GMAIL_APP_PASSWORD=your_16_char_app_password
+
+import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
+import nodemailer from 'npm:nodemailer@6.9.16';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response('ok', { headers: corsHeaders });
+  }
+
+  try {
+    const gmailUser = Deno.env.get('GMAIL_USER') || 'carrierpathsala@gmail.com';
+    const gmailPass = Deno.env.get('GMAIL_APP_PASSWORD');
+
+    if (!gmailPass) {
+      return new Response(
+        JSON.stringify({ sent: false, error: 'GMAIL_APP_PASSWORD secret is not set' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { to, studentName, trxId, portalUrl } = await req.json();
+    if (!to || !portalUrl) {
+      return new Response(
+        JSON.stringify({ sent: false, error: 'Recipient email and portalUrl are required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: {
+        user: gmailUser,
+        pass: gmailPass,
+      },
+    });
+
+    const html = `
+      <div style="font-family: 'Hind Siliguri', Arial, sans-serif; max-width: 580px; margin: auto; border: 1px solid #d1fae5; border-radius: 18px; overflow: hidden; background: #ffffff;">
+        <div style="background: linear-gradient(135deg, #064e3b, #047857); color: #ffffff; padding: 24px;">
+          <h2 style="margin: 0; font-size: 20px;">Career Pathshala — লিখিত পরীক্ষা পোর্টাল সক্রিয় হয়েছে ✓</h2>
+          <p style="margin: 6px 0 0; opacity: 0.9; font-size: 13px;">LGED / HED লিখিত অনলাইন মডেল পরীক্ষা (সিভিল ইঞ্জিনিয়ারিং)</p>
+        </div>
+        <div style="padding: 24px; color: #0f172a; line-height: 1.65; font-size: 14px;">
+          <p>আসসালামু আলাইকুম <strong>${studentName || 'শিক্ষার্থী'}</strong>,</p>
+          <p>আপনার রেজিস্ট্রেশন ও বিকাশ পেমেন্ট (TrxID: <strong>${trxId || 'Verified'}</strong>) সফলভাবে ভেরিফাই করা হয়েছে।</p>
+          <p>নিচের বাটনে ক্লিক করে আপনার ব্যক্তিগত <strong>লিখিত পরীক্ষা পোর্টালে (Exam Center)</strong> প্রবেশ করুন:</p>
+          <div style="text-align: center; margin: 24px 0;">
+            <a href="${portalUrl}" style="display: inline-block; background: #059669; color: #ffffff; text-decoration: none; font-weight: bold; padding: 14px 26px; border-radius: 12px; font-size: 15px;">
+              আপনার পরীক্ষা পোর্টালে প্রবেশ করুন →
+            </a>
+          </div>
+          <p style="font-size: 12px; color: #475569; background: #f8fafc; padding: 12px; border-radius: 10px;">
+            <strong>সরাসরি লিংক:</strong> <a href="${portalUrl}">${portalUrl}</a><br/>
+            <strong>পরীক্ষার সময়:</strong> নির্ধারিত তারিখে সন্ধ্যা ৭:০০ টা – রাত ১২:০০ টা পর্যন্ত প্রশ্নপত্র (PDF) দেখা ও উত্তরপত্র (PDF) আপলোড করা যাবে।
+          </p>
+          <p style="margin-top: 18px; font-size: 13px; color: #334155;">শুভেচ্ছান্তে,<br/><strong>Career Pathshala (ক্যারিয়ার পাঠশালা)</strong></p>
+        </div>
+      </div>
+    `;
+
+    await transporter.sendMail({
+      from: `Career Pathshala <${gmailUser}>`,
+      to,
+      subject: 'Career Pathshala — আপনার লিখিত পরীক্ষা পোর্টাল সক্রিয় হয়েছে ✓',
+      html,
+    });
+
+    return new Response(JSON.stringify({ sent: true }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  } catch (err) {
+    return new Response(
+      JSON.stringify({ sent: false, error: String(err) }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
