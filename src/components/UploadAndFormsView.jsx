@@ -1,5 +1,6 @@
 import React from 'react';
 import { CourseEnrollmentsSection } from './admin/CourseEnrollmentsSection';
+import { ExamQuestionPreviewSection } from './admin/ExamQuestionPreviewSection';
 import { GoogleFormsSection } from './admin/GoogleFormsSection';
 import { MeritListSection } from './admin/MeritListSection';
 import { QuestionUploaderSection } from './admin/QuestionUploaderSection';
@@ -44,6 +45,8 @@ export function UploadAndFormsView({
         onDeleteCustomExam={onDeleteCustomExam}
         onStartExam={onStartExam}
       />
+
+      <ExamQuestionPreviewSection customExams={customExams} />
 
       <GoogleFormsSection
         googleForms={googleForms}
