@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Search,
   Trash2,
+  UserPlus,
   X,
 } from 'lucide-react';
 import {
@@ -20,9 +21,11 @@ import {
   adminDeleteCourseEnrollment,
   adminGetCourseEnrollments,
   adminVerifyCourseEnrollment,
+  submitCourseEnrollment,
 } from '../../services/platformApi';
 import { isSupabaseConfigured, supabase } from '../../lib/supabaseClient';
 import { buildHashUrl, copyTextToClipboard } from '../../utils/router';
+import { validateBDMobile, validateEmail, validateStudentName } from '../../utils/validation';
 import { WrittenExamPortalView } from '../WrittenExamPortalView';
 
 const PAGE_SIZE = 25;
@@ -42,6 +45,15 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
   const [actionError, setActionError] = useState('');
   const [actionSuccess, setActionSuccess] = useState('');
   const [previewStudent, setPreviewStudent] = useState(null);
+  const [showManualForm, setShowManualForm] = useState(false);
+  const [manualName, setManualName] = useState('');
+  const [manualMobile, setManualMobile] = useState('');
+  const [manualEmail, setManualEmail] = useState('');
+  const [manualTrxId, setManualTrxId] = useState('');
+  const [manualPaymentNumber, setManualPaymentNumber] = useState('');
+  const [manualAutoVerify, setManualAutoVerify] = useState(true);
+  const [manualSaving, setManualSaving] = useState(false);
+  const [manualError, setManualError] = useState('');
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -255,6 +267,79 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
     loadPage();
   };
 
+  const handleManualSubmit = async (e) => {
+    e.preventDefault();
+    setManualError('');
+    setActionError('');
+    setActionSuccess('');
+
+    const nameCheck = validateStudentName(manualName);
+    if (!nameCheck.valid) {
+      setManualError(nameCheck.message);
+      return;
+    }
+    const mobCheck = validateBDMobile(manualMobile);
+    if (!mobCheck.valid) {
+      setManualError(mobCheck.message);
+      return;
+    }
+    const emailCheck = validateEmail(manualEmail);
+    if (!emailCheck.valid) {
+      setManualError(emailCheck.message);
+      return;
+    }
+    if (manualTrxId.trim().length < 5) {
+      setManualError('সঠিক বিকাশ ট্রানজ্যাকশন আইডি (TrxID) লিখুন।');
+      return;
+    }
+    const payCheck = validateBDMobile(manualPaymentNumber);
+    if (!payCheck.valid) {
+      setManualError('যে বিকাশ নম্বর থেকে পেমেন্ট করা হয়েছে, সেই ১১ সংখ্যার নম্বরটি লিখুন।');
+      return;
+    }
+
+    setManualSaving(true);
+    try {
+      const saved = await submitCourseEnrollment({
+        courseId: 'lged-hed-written',
+        courseTitle: 'LGED / HED লিখিত অনলাইন মডেল পরীক্ষা (৮টি পরীক্ষা • ১০০ টাকা)',
+        studentName: nameCheck.value,
+        mobile: mobCheck.value,
+        email: emailCheck.value,
+        trxId: manualTrxId.trim().toUpperCase(),
+        paymentNumber: payCheck.value,
+      });
+
+      if (manualAutoVerify && saved?.id) {
+        const updated = await adminVerifyCourseEnrollment(saved.id);
+        const verifiedRow = updated ? { ...saved, ...updated, status: 'verified' } : { ...saved, status: 'verified' };
+        const autoSent = await handleSendPortalEmail(verifiedRow, { autoTriggered: true });
+        if (!autoSent) {
+          setActionSuccess(
+            `✓ "${nameCheck.value}" (TrxID: ${manualTrxId.trim().toUpperCase()}) ম্যানুয়ালি যুক্ত ও ভেরিফাইড হয়েছে!`
+          );
+        }
+      } else {
+        setActionSuccess(
+          `✓ "${nameCheck.value}" (TrxID: ${manualTrxId.trim().toUpperCase()}) ম্যানুয়ালি তালিকায় যুক্ত হয়েছে।`
+        );
+      }
+
+      setManualName('');
+      setManualMobile('');
+      setManualEmail('');
+      setManualTrxId('');
+      setManualPaymentNumber('');
+      setShowManualForm(false);
+      setPage(0);
+      await loadPage();
+    } catch (err) {
+      setManualError(err?.message || 'ম্যানুয়ালি যুক্ত করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
+    } finally {
+      setManualSaving(false);
+    }
+  };
+
   return (
     <section className="rounded-3xl border border-rose-200 bg-white p-6 shadow-sm sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -278,6 +363,18 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
               className="rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs font-medium focus:border-emerald-600 focus:outline-none font-bn"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowManualForm((prev) => !prev);
+              setManualError('');
+            }}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 font-bn"
+          >
+            <UserPlus className="h-3.5 w-3.5" />
+            <span>{showManualForm ? 'ফর্ম বন্ধ করুন' : 'ম্যানুয়ালি যোগ করুন'}</span>
+          </button>
 
           <button
             type="button"
@@ -316,6 +413,146 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
           )}
         </div>
       </div>
+
+      {showManualForm && (
+        <form
+          onSubmit={handleManualSubmit}
+          className="mt-5 rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 sm:p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-emerald-950 font-bn">
+                অ্যাডমিন ম্যানুয়াল পেমেন্ট ও শিক্ষার্থী এন্ট্রি
+              </h3>
+              <p className="text-xs text-slate-600 font-bn">
+                কোনো শিক্ষার্থী ফর্ম পূরণ করতে না পারলে আপনি নিজেই এখান থেকে তার তথ্য ও বিকাশ TrxID যুক্ত করতে পারবেন।
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowManualForm(false)}
+              className="rounded-lg p-1 text-slate-500 hover:bg-white hover:text-slate-700"
+              title="বন্ধ করুন"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700 font-bn">
+                শিক্ষার্থীর নাম *
+              </label>
+              <input
+                type="text"
+                required
+                value={manualName}
+                onChange={(e) => setManualName(e.target.value)}
+                placeholder="যেমন: Haseeb Khan"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700 font-bn">
+                মোবাইল নম্বর *
+              </label>
+              <input
+                type="tel"
+                required
+                value={manualMobile}
+                onChange={(e) => setManualMobile(e.target.value)}
+                placeholder="017XXXXXXXX"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none font-en"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700 font-bn">
+                ইমেইল / জিমেইল *
+              </label>
+              <input
+                type="email"
+                required
+                value={manualEmail}
+                onChange={(e) => setManualEmail(e.target.value)}
+                placeholder="student@gmail.com"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none font-en"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-700 font-bn">
+                বিকাশ TrxID *
+              </label>
+              <input
+                type="text"
+                required
+                value={manualTrxId}
+                onChange={(e) => setManualTrxId(e.target.value.toUpperCase())}
+                placeholder="DLD4RBL2LM"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold uppercase text-slate-900 focus:border-emerald-600 focus:outline-none font-en"
+              />
+            </div>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-1">
+                <label className="block text-xs font-bold text-slate-700 font-bn">
+                  পেমেন্ট নম্বর *
+                </label>
+                {manualMobile.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setManualPaymentNumber(manualMobile.trim())}
+                    className="cursor-pointer text-[11px] font-bold text-emerald-700 hover:underline font-bn"
+                  >
+                    একই নম্বর
+                  </button>
+                )}
+              </div>
+              <input
+                type="tel"
+                required
+                value={manualPaymentNumber}
+                onChange={(e) => setManualPaymentNumber(e.target.value)}
+                placeholder="017XXXXXXXX"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-emerald-600 focus:outline-none font-en"
+              />
+            </div>
+          </div>
+
+          {manualError && (
+            <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 font-bn">
+              {manualError}
+            </div>
+          )}
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-700 font-bn">
+              <input
+                type="checkbox"
+                checked={manualAutoVerify}
+                onChange={(e) => setManualAutoVerify(e.target.checked)}
+                className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+              />
+              <span>সাথে সাথে ভেরিফাই করে ইমেইলে পোর্টাল লিংক পাঠান</span>
+            </label>
+
+            <button
+              type="submit"
+              disabled={manualSaving}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60 font-bn"
+            >
+              {manualSaving ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Check className="h-3.5 w-3.5" />
+              )}
+              <span>{manualSaving ? 'সেভ হচ্ছে...' : 'তালিকায় যোগ করুন'}</span>
+            </button>
+          </div>
+        </form>
+      )}
 
       {actionError && (
         <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 font-bn">
