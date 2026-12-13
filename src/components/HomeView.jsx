@@ -111,6 +111,7 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
   const [tonightPendingNotice, setTonightPendingNotice] = useState(false);
 
   const tonightUploadedExam =
+    exams.find((ex) => ex.id === 'caab-model-3') ||
     exams.find((ex) => ex.isCustom && ex.startTimeISO === '2026-12-13T20:00:00+06:00') ||
     exams.find((ex) => ex.isCustom && ex.questions?.length === 50) ||
     exams.find((ex) => ex.isCustom);

@@ -1,8 +1,24 @@
 import lgedQuestions from './lgedQuestions.json';
 import caabModel1Questions from './caabModel1.json';
 import caabModel2Questions from './caabModel2.json';
+import caabModel3Questions from './caabModel3.json';
 
 export const DEFAULT_EXAMS = [
+  {
+    id: 'caab-model-3',
+    title: 'ক্যাব পরীক্ষার প্রস্তুতি (সাধারণ জ্ঞান)',
+    subtitle: 'CAAB ফ্রী অনলাইন মডেল টেস্ট • রবিবার, ১৩ই ডিসেম্বর ২০২৬ (রাত ৮:০০ টা – রাত ৮:৩০ টা)',
+    category: 'CAAB',
+    examWindow: 'রবিবার, ১৩ই ডিসেম্বর ২০২৬ • রাত ৮:০০ টা – রাত ৮:৩০ টা (রিভিল: রাত ৮:০০ টা)',
+    startTimeISO: '2026-12-13T20:00:00+06:00',
+    endTimeISO: '2026-12-13T20:30:00+06:00',
+    durationMinutes: 25,
+    positiveMark: 1,
+    negativeMark: 0,
+    passPercentage: 50,
+    isFeatured: true,
+    questions: caabModel3Questions,
+  },
   {
     id: 'caab-model-2',
     title: 'CAAB MODEL-2 (ইংরেজি / English)',
