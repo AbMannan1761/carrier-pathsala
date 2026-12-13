@@ -119,17 +119,17 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
   const tonightExamCard = {
     ...(tonightUploadedExam || {}),
     id: tonightUploadedExam?.id || 'tonight-8pm-50marks',
-    title: tonightUploadedExam?.title || 'আজকের বিশেষ মডেল টেস্ট (৫০ নম্বর • রাত ৮:০০ টা)',
+    title: tonightUploadedExam?.title || 'ক্যাব পরীক্ষার প্রস্তুতি (সাধারণ জ্ঞান)',
     subtitle:
       tonightUploadedExam?.subtitle ||
-      'রাত ৮:০০ টায় প্রশ্ন রিভিল হবে। পরীক্ষা শুরু হলে ৩০ মিনিটের মধ্যে (রাত ৮:৩০) ২৫ মিনিটের পরীক্ষাটি শেষ করতে হবে।',
-    category: tonightUploadedExam?.category || 'LIVE 8 PM',
+      'রাত ৮:০০ টা থেকে রাত ১২:০০ টা পর্যন্ত যেকোনো সময় পরীক্ষা দেওয়া যাবে। শুরু হলে ২৫ মিনিট পর স্বয়ংক্রিয়ভাবে সাবমিট হবে।',
+    category: tonightUploadedExam?.category || 'CAAB',
     durationMinutes: 25,
     startTimeISO: tonightUploadedExam?.startTimeISO || '2026-12-13T20:00:00+06:00',
-    endTimeISO: tonightUploadedExam?.endTimeISO || '2026-12-13T20:30:00+06:00',
+    endTimeISO: tonightUploadedExam?.endTimeISO || '2026-12-14T00:00:00+06:00',
     examWindow:
       tonightUploadedExam?.examWindow ||
-      'রবিবার, ১৩ই ডিসেম্বর ২০২৬ • রাত ৮:০০ টা – রাত ৮:৩০ টা (রিভিল: রাত ৮:০০ টা)',
+      'রবিবার, ১৩ই ডিসেম্বর ২০২৬ • রাত ৮:০০ টা – রাত ১২:০০ টা',
     questions: tonightUploadedExam?.questions || [],
   };
   const tonightSchedule = getExamScheduleStatus(tonightExamCard, nowMs);
@@ -332,13 +332,13 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
 
               <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-slate-700 font-bn">
                 <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1">
-                  <Clock className="h-3.5 w-3.5 text-emerald-600" /> ২৫ মিনিট (উইন্ডো: ৩০ মি.)
+                  <Clock className="h-3.5 w-3.5 text-emerald-600" /> ২৫ মিনিট (অটো সাবমিট)
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-emerald-800">
                   পূর্ণমান: ৫০
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 text-amber-900">
-                  আজ রাত ৮:০০ টা – রাত ৮:৩০ টা
+                  আজ রাত ৮:০০ টা – রাত ১২:০০ টা
                 </span>
               </div>
 

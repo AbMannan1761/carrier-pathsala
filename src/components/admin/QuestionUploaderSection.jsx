@@ -20,7 +20,7 @@ export function QuestionUploaderSection({
   const [duration, setDuration] = useState(25);
   const [negativeMark, setNegativeMark] = useState(0);
   const [startTimeLocal, setStartTimeLocal] = useState('2026-12-13T20:00');
-  const [endTimeLocal, setEndTimeLocal] = useState('2026-12-13T20:30');
+  const [endTimeLocal, setEndTimeLocal] = useState('2026-12-14T00:00');
   const [enableSchedule, setEnableSchedule] = useState(false);
   const [rawText, setRawText] = useState('');
   const [statusMsg, setStatusMsg] = useState(null);
@@ -111,7 +111,7 @@ export function QuestionUploaderSection({
         ? {
             startTimeISO: `${startTimeLocal}:00+06:00`,
             endTimeISO: `${endTimeLocal}:00+06:00`,
-            examWindow: `রবিবার, ১৩ই ডিসেম্বর ২০২৬ • রাত ৮:০০ টা – রাত ৮:৩০ টা (${autoDuration} মিনিট)`,
+            examWindow: `রবিবার, ১৩ই ডিসেম্বর ২০২৬ • রাত ৮:০০ টা – রাত ১২:০০ টা (${autoDuration} মিনিট)`,
           }
         : {};
 
@@ -247,12 +247,12 @@ export function QuestionUploaderSection({
                 onClick={() => {
                   setEnableSchedule(true);
                   setStartTimeLocal('2026-12-13T20:00');
-                  setEndTimeLocal('2026-12-13T20:30');
+                  setEndTimeLocal('2026-12-14T00:00');
                   setDuration(25);
                 }}
                 className="cursor-pointer rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 font-bn"
               >
-                আজ রাত ৮:০০ – ৮:৩০ (২৫ মি.)
+                আজ রাত ৮:০০ – ১২:০০ (২৫ মি.)
               </button>
             </div>
             {enableSchedule && (
