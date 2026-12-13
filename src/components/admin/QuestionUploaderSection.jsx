@@ -17,8 +17,11 @@ export function QuestionUploaderSection({
 }) {
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState('LGED / Job Prep');
-  const [duration, setDuration] = useState(30);
+  const [duration, setDuration] = useState(25);
   const [negativeMark, setNegativeMark] = useState(0);
+  const [startTimeLocal, setStartTimeLocal] = useState('2026-12-13T20:00');
+  const [endTimeLocal, setEndTimeLocal] = useState('2026-12-13T20:30');
+  const [enableSchedule, setEnableSchedule] = useState(false);
   const [rawText, setRawText] = useState('');
   const [statusMsg, setStatusMsg] = useState(null);
 
@@ -103,6 +106,15 @@ export function QuestionUploaderSection({
       return;
     }
 
+    const schedulePayload =
+      enableSchedule && startTimeLocal && endTimeLocal
+        ? {
+            startTimeISO: `${startTimeLocal}:00+06:00`,
+            endTimeISO: `${endTimeLocal}:00+06:00`,
+            examWindow: `রবিবার, ১৩ই ডিসেম্বর ২০২৬ • রাত ৮:০০ টা – রাত ৮:৩০ টা (${autoDuration} মিনিট)`,
+          }
+        : {};
+
     const newExam = {
       id: `custom-${Date.now()}`,
       title: title.trim(),
@@ -111,6 +123,7 @@ export function QuestionUploaderSection({
       durationMinutes: autoDuration,
       positiveMark: 1,
       negativeMark: Number(negativeMark),
+      ...schedulePayload,
       questions: parsedPreview,
       isCustom: true,
     };
@@ -216,6 +229,58 @@ export function QuestionUploaderSection({
                 <option value={0}>0 (No Negative)</option>
               </select>
             </div>
+          </div>
+
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-bold text-emerald-950 font-bn">
+                <input
+                  type="checkbox"
+                  checked={enableSchedule}
+                  onChange={(e) => setEnableSchedule(e.target.checked)}
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+                <span>নির্ধারিত সময়ে পরীক্ষা রিভিল ও লক চালু করুন</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setEnableSchedule(true);
+                  setStartTimeLocal('2026-12-13T20:00');
+                  setEndTimeLocal('2026-12-13T20:30');
+                  setDuration(25);
+                }}
+                className="cursor-pointer rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700 font-bn"
+              >
+                আজ রাত ৮:০০ – ৮:৩০ (২৫ মি.)
+              </button>
+            </div>
+            {enableSchedule && (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 font-bn">
+                    শুরুর সময় (রিভিল)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={startTimeLocal}
+                    onChange={(e) => setStartTimeLocal(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-en"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-700 font-bn">
+                    শেষ হওয়ার সময় (৩০ মি. উইন্ডো)
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={endTimeLocal}
+                    onChange={(e) => setEndTimeLocal(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-en"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           <div>

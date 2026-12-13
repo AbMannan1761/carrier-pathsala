@@ -108,8 +108,37 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
   const [blockedNoticeId, setBlockedNoticeId] = useState('');
   const [lockedModalExam, setLockedModalExam] = useState(null);
   const [showArchivedExams, setShowArchivedExams] = useState(false);
+  const [tonightPendingNotice, setTonightPendingNotice] = useState(false);
 
-  const activeExams = exams.filter((ex) => getExamScheduleStatus(ex, nowMs).phase !== 'ended');
+  const tonightUploadedExam =
+    exams.find((ex) => ex.isCustom && ex.startTimeISO === '2026-12-13T20:00:00+06:00') ||
+    exams.find((ex) => ex.isCustom && ex.questions?.length === 50) ||
+    exams.find((ex) => ex.isCustom);
+
+  const tonightExamCard = {
+    ...(tonightUploadedExam || {}),
+    id: tonightUploadedExam?.id || 'tonight-8pm-50marks',
+    title: tonightUploadedExam?.title || 'আজকের বিশেষ মডেল টেস্ট (৫০ নম্বর • রাত ৮:০০ টা)',
+    subtitle:
+      tonightUploadedExam?.subtitle ||
+      'রাত ৮:০০ টায় প্রশ্ন রিভিল হবে। পরীক্ষা শুরু হলে ৩০ মিনিটের মধ্যে (রাত ৮:৩০) ২৫ মিনিটের পরীক্ষাটি শেষ করতে হবে।',
+    category: tonightUploadedExam?.category || 'LIVE 8 PM',
+    durationMinutes: 25,
+    startTimeISO: tonightUploadedExam?.startTimeISO || '2026-12-13T20:00:00+06:00',
+    endTimeISO: tonightUploadedExam?.endTimeISO || '2026-12-13T20:30:00+06:00',
+    examWindow:
+      tonightUploadedExam?.examWindow ||
+      'রবিবার, ১৩ই ডিসেম্বর ২০২৬ • রাত ৮:০০ টা – রাত ৮:৩০ টা (রিভিল: রাত ৮:০০ টা)',
+    questions: tonightUploadedExam?.questions || [],
+  };
+  const tonightSchedule = getExamScheduleStatus(tonightExamCard, nowMs);
+  const tonightBadge = getScheduleBadge(tonightExamCard);
+
+  const activeExams = exams.filter(
+    (ex) =>
+      ex.id !== tonightUploadedExam?.id &&
+      getExamScheduleStatus(ex, nowMs).phase !== 'ended'
+  );
   const archivedExams = exams.filter((ex) => getExamScheduleStatus(ex, nowMs).phase === 'ended');
 
   const handleCopyExamLink = async (examId) => {
@@ -277,6 +306,97 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
               >
                 <span>এনরোল করুন ও রুটিন দেখুন (৳১০০)</span>
                 <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* Featured Card #2: Tonight 8:00 PM Live Model Test (50 Marks • 25 Min • 30 Min Window) */}
+          <div className="flex flex-col justify-between rounded-3xl border-2 border-emerald-500 bg-gradient-to-b from-emerald-50 via-white to-teal-50/40 p-6 shadow-md ring-2 ring-emerald-500/20 transition hover:-translate-y-1 hover:shadow-lg">
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white font-bn">
+                  রাত ৮:০০ টায় পরীক্ষা
+                </span>
+                <span className="rounded-full bg-amber-500 px-3 py-1 text-xs font-extrabold text-white font-bn">
+                  ৫০ নম্বর • ২৫ মিনিট
+                </span>
+              </div>
+
+              <h3 className="mt-4 text-lg font-extrabold text-slate-900 font-bn">
+                {tonightExamCard.title}
+              </h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-600 font-bn">
+                {tonightExamCard.subtitle}
+              </p>
+
+              <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold text-slate-700 font-bn">
+                <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1">
+                  <Clock className="h-3.5 w-3.5 text-emerald-600" /> ২৫ মিনিট (উইন্ডো: ৩০ মি.)
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2.5 py-1 text-emerald-800">
+                  পূর্ণমান: ৫০
+                </span>
+                <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2.5 py-1 text-amber-900">
+                  আজ রাত ৮:০০ টা – রাত ৮:৩০ টা
+                </span>
+              </div>
+
+              {tonightBadge && (
+                <div className={`mt-3 rounded-xl px-3 py-2 text-xs font-bold font-bn ${tonightBadge.cls}`}>
+                  {tonightBadge.text}
+                </div>
+              )}
+              {tonightPendingNotice && (
+                <div className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900 font-bn">
+                  প্রশ্নপত্র এখনো আপলোড হচ্ছে—অ্যাডমিন প্রশ্ন পাবলিশ করা মাত্রই এখান থেকে পরীক্ষা শুরু করতে পারবেন।
+                </div>
+              )}
+            </div>
+
+            <div className="mt-6 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (tonightSchedule.isLocked) {
+                    setLockedModalExam(tonightExamCard);
+                    return;
+                  }
+                  if (tonightUploadedExam && tonightUploadedExam.questions?.length > 0) {
+                    onStartExam({
+                      ...tonightUploadedExam,
+                      durationMinutes: 25,
+                      startTimeISO: tonightExamCard.startTimeISO,
+                      endTimeISO: tonightExamCard.endTimeISO,
+                      examWindow: tonightExamCard.examWindow,
+                    });
+                    return;
+                  }
+                  setTonightPendingNotice(true);
+                }}
+                className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold shadow-sm transition font-bn ${
+                  tonightSchedule.phase === 'ended'
+                    ? 'bg-slate-200 text-slate-600 hover:bg-slate-300'
+                    : tonightSchedule.phase === 'upcoming'
+                      ? 'bg-amber-100 text-amber-950 hover:bg-amber-200'
+                      : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                }`}
+              >
+                {tonightSchedule.phase === 'upcoming' ? (
+                  <>
+                    <Clock className="h-4 w-4" />
+                    <span>রাত ৮:০০ টায় রিভিল হবে (অপেক্ষা করুন)</span>
+                  </>
+                ) : tonightSchedule.phase === 'ended' ? (
+                  <>
+                    <Lock className="h-4 w-4" />
+                    <span>পরীক্ষার সময় শেষ</span>
+                  </>
+                ) : (
+                  <>
+                    <span>পরীক্ষা শুরু করুন (২৫ মিনিট)</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </>
+                )}
               </button>
             </div>
           </div>
