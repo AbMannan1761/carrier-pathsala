@@ -10,6 +10,7 @@ import {
   Eye,
   Loader2,
   Mail,
+  RefreshCw,
   Search,
   Trash2,
   X,
@@ -50,26 +51,48 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
     return () => clearTimeout(t);
   }, [search]);
 
-  const loadPage = useCallback(async () => {
-    setLoading(true);
-    try {
-      const res = await adminGetCourseEnrollments({
-        search: debouncedSearch,
-        limit: PAGE_SIZE,
-        offset: page * PAGE_SIZE,
-      });
-      setItems(res.items);
-      setTotalCount(res.totalCount);
-    } catch {
-      // Keep UI responsive
-    } finally {
-      setLoading(false);
-    }
-  }, [debouncedSearch, page]);
+  const loadPage = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setLoading(true);
+      try {
+        const res = await adminGetCourseEnrollments({
+          search: debouncedSearch,
+          limit: PAGE_SIZE,
+          offset: page * PAGE_SIZE,
+        });
+        setItems(res.items);
+        setTotalCount(res.totalCount);
+      } catch (err) {
+        if (!silent) {
+          setActionError(err?.message || 'তালিকা লোড করা যায়নি।');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [debouncedSearch, page]
+  );
 
   useEffect(() => {
     loadPage();
   }, [loadPage, refreshKey]);
+
+  // Auto-refresh every 25 seconds & when tab regains focus for real-time updates
+  useEffect(() => {
+    const interval = setInterval(() => {
+      loadPage({ silent: true });
+    }, 25_000);
+    const onVis = () => {
+      if (document.visibilityState === 'visible') {
+        loadPage({ silent: true });
+      }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, [loadPage]);
 
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
 
@@ -255,6 +278,17 @@ export function CourseEnrollmentsSection({ refreshKey = 0 }) {
               className="rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-xs font-medium focus:border-emerald-600 focus:outline-none font-bn"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={() => loadPage()}
+            disabled={loading}
+            title="নতুন রেজিস্ট্রেশন দেখতে রিফ্রেশ করুন"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-60 font-bn"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin text-emerald-600' : ''}`} />
+            <span>রিফ্রেশ</span>
+          </button>
 
           {totalCount > 0 && (
             <>
