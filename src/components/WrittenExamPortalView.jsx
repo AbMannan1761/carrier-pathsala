@@ -42,6 +42,9 @@ export function WrittenExamPortalView({
   const [startedTimes, setStartedTimes] = useState({});
   const [collapsedBoards, setCollapsedBoards] = useState({});
   const [adminExamsFallback, setAdminExamsFallback] = useState([]);
+  const isMobileBrowser =
+    typeof navigator !== 'undefined' &&
+    /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
   useEffect(() => {
     const t = setInterval(() => setNowMs(Date.now()), 1000);
@@ -451,7 +454,11 @@ export function WrittenExamPortalView({
                                 </a>
                               </div>
                               <iframe
-                                src={ex.questionPdfUrl}
+                                src={
+                                  isMobileBrowser && /^https?:\/\//i.test(ex.questionPdfUrl)
+                                    ? `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(ex.questionPdfUrl)}`
+                                    : ex.questionPdfUrl
+                                }
                                 title={`${ex.title} প্রশ্নপত্র`}
                                 className="h-[520px] w-full bg-white sm:h-[680px]"
                               />
