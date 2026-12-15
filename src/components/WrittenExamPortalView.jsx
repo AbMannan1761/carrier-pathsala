@@ -9,6 +9,7 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  Mail,
   Maximize2,
   Minimize2,
   Play,
@@ -429,6 +430,38 @@ export function WrittenExamPortalView({
                       )}
                     </div>
                   </div>
+
+                  {/* Formal notice when 15-min post-exam PDF upload window expires */}
+                  {!isSubmitted && isPersonalExpired && (
+                    <div className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs leading-relaxed text-rose-950 font-bn">
+                      <div className="flex items-start gap-2.5">
+                        <Clock className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                        <div className="space-y-2">
+                          <p className="font-extrabold text-rose-900">
+                            ⏰ অতিরিক্ত ১৫ মিনিট সময় অতিক্রান্ত হয়েছে — প্রশ্ন ও আপলোড বন্ধ করা হয়েছে।
+                          </p>
+                          <p className="font-semibold text-rose-900/90">
+                            আপনি যেহেতু নির্ধারিত ১৫ মিনিট অতিক্রান্ত করেছেন এবং যথাসময়ে উত্তরপত্র (PDF) আপলোড করতে পারেননি, তাই আপনার পোর্টালে আপলোড বন্ধ করা হয়েছে। যদি আপনার কোনো যথাযথ কারণ থাকে, তাহলে{' '}
+                            <strong className="font-en underline">carrierpathsala@gmail.com</strong>{' '}
+                            ইমেইলে আপনার উত্তরপত্রটি (PDF) এবং যথাযথ কারণ ব্যাখ্যাসহ পাঠিয়ে দিন।
+                          </p>
+                          <div>
+                            <a
+                              href={`mailto:carrierpathsala@gmail.com?subject=${encodeURIComponent(
+                                `বিলম্বিত উত্তরপত্র ও কারণ — ${ex.title} (${effectivePortalState.enrollment.studentName})`
+                              )}&body=${encodeURIComponent(
+                                `নাম: ${effectivePortalState.enrollment.studentName}\nমোবাইল: ${effectivePortalState.enrollment.mobile}\nইমেইল: ${effectivePortalState.enrollment.email}\nপরীক্ষা: ${ex.title}\n\nবিলম্বের যথাযথ কারণ:\n(এখানে আপনার কারণ লিখুন এবং উত্তরপত্রের PDF সংযুক্ত করুন)`
+                              )}`}
+                              className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 px-3.5 py-2 text-xs font-extrabold text-white shadow-2xs hover:bg-rose-700"
+                            >
+                              <Mail className="h-3.5 w-3.5" />
+                              <span>ইমেইল পাঠান (carrierpathsala@gmail.com)</span>
+                            </a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Expanded Interactive Exam Board: Large Scrollable PDF + Side Upload Panel */}
                   {isBoardOpen && (
