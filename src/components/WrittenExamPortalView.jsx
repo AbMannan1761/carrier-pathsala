@@ -21,7 +21,7 @@ import {
 import { formatCountdownCompact, getExamScheduleStatus } from './exam/examUtils';
 
 const EXAM_DURATION_MS = 60 * 60 * 1000; // 1 hour
-const UPLOAD_GRACE_MS = 30 * 60 * 1000; // 30 minutes after exam ends
+const UPLOAD_GRACE_MS = 15 * 60 * 1000; // 15 minutes after exam ends
 
 export function WrittenExamPortalView({
   portalToken = '',
@@ -164,7 +164,7 @@ export function WrittenExamPortalView({
               ব্যক্তিগত লিখিত পরীক্ষা ও উত্তরপত্র আপলোড পোর্টাল
             </h1>
             <p className="mt-1 text-xs text-emerald-100/90 sm:text-sm font-bn">
-              প্রতিটি নির্ধারিত তারিখে সন্ধ্যা ৭:০০ টা – রাত ১২:০০ টার মধ্যে &quot;পরীক্ষা শুরু করুন&quot; বাটনে ক্লিক করে ১ ঘণ্টার লিখিত পরীক্ষা দিতে পারবেন (১ ঘণ্টা পর প্রশ্ন হাইড হবে এবং PDF উত্তরপত্র আপলোডের জন্য ৩০ মিনিট সময় পাবেন)।
+              প্রতিটি নির্ধারিত তারিখে সন্ধ্যা ৭:০০ টা – রাত ১২:০০ টার মধ্যে &quot;পরীক্ষা শুরু করুন&quot; বাটনে ক্লিক করে ১ ঘণ্টার লিখিত পরীক্ষা দিতে পারবেন (১ ঘণ্টা পর প্রশ্ন হাইড হবে এবং PDF উত্তরপত্র আপলোডের জন্য ১৫ মিনিট সময় পাবেন)।
             </p>
           </div>
           {onNavigate && (
