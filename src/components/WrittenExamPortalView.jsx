@@ -9,6 +9,7 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  Play,
   Upload,
 } from 'lucide-react';
 import {
@@ -18,6 +19,9 @@ import {
   uploadWrittenPdfFile,
 } from '../services/platformApi';
 import { formatCountdownCompact, getExamScheduleStatus } from './exam/examUtils';
+
+const EXAM_DURATION_MS = 60 * 60 * 1000; // 1 hour
+const UPLOAD_GRACE_MS = 30 * 60 * 1000; // 30 minutes after exam ends
 
 export function WrittenExamPortalView({
   portalToken = '',
@@ -32,6 +36,7 @@ export function WrittenExamPortalView({
   const [uploadingExamId, setUploadingExamId] = useState('');
   const [uploadNotice, setUploadNotice] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const [startedTimes, setStartedTimes] = useState({});
 
   useEffect(() => {
     const t = setInterval(() => setNowMs(Date.now()), 1000);
@@ -119,6 +124,33 @@ export function WrittenExamPortalView({
     (effectivePortalState?.submissions || []).map((s) => [s.writtenExamId, s])
   );
 
+  const studentStoragePrefix = `cp_written_start_${
+    effectivePortalState?.enrollment?.portalToken ||
+    effectivePortalState?.enrollment?.mobile ||
+    'student'
+  }_`;
+
+  const getStartedAt = (examId) => {
+    if (startedTimes[examId]) return startedTimes[examId];
+    try {
+      const raw = localStorage.getItem(`${studentStoragePrefix}${examId}`);
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    } catch {
+      return 0;
+    }
+  };
+
+  const handleStartWrittenExam = (examId) => {
+    const ts = Date.now();
+    try {
+      localStorage.setItem(`${studentStoragePrefix}${examId}`, String(ts));
+    } catch {
+      // Ignore storage failure
+    }
+    setStartedTimes((prev) => ({ ...prev, [examId]: ts }));
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       {/* Header */}
@@ -132,7 +164,7 @@ export function WrittenExamPortalView({
               ব্যক্তিগত লিখিত পরীক্ষা ও উত্তরপত্র আপলোড পোর্টাল
             </h1>
             <p className="mt-1 text-xs text-emerald-100/90 sm:text-sm font-bn">
-              প্রতিটি নির্ধারিত তারিখে সন্ধ্যা ৭:০০ টা – রাত ১২:০০ টার মধ্যে প্রশ্নপত্র (PDF) প্রকাশিত হবে এবং উত্তরপত্র আপলোড করতে পারবেন।
+              প্রতিটি নির্ধারিত তারিখে সন্ধ্যা ৭:০০ টা – রাত ১২:০০ টার মধ্যে &quot;পরীক্ষা শুরু করুন&quot; বাটনে ক্লিক করে ১ ঘণ্টার লিখিত পরীক্ষা দিতে পারবেন (১ ঘণ্টা পর প্রশ্ন হাইড হবে এবং PDF উত্তরপত্র আপলোডের জন্য ৩০ মিনিট সময় পাবেন)।
             </p>
           </div>
           {onNavigate && (
@@ -243,7 +275,16 @@ export function WrittenExamPortalView({
               const isEnded = schedule.phase === 'ended';
               const isLive = schedule.phase === 'live';
               const isUpcoming = schedule.phase === 'upcoming';
-              const isFrozen = isSubmitted || isEnded;
+
+              const startedAtMs = isLive && !isSubmitted ? getStartedAt(ex.id) : 0;
+              const hasStarted = startedAtMs > 0;
+              const examEndMs = hasStarted ? startedAtMs + EXAM_DURATION_MS : 0;
+              const uploadEndMs = hasStarted ? examEndMs + UPLOAD_GRACE_MS : 0;
+              const inExamPhase = hasStarted && nowMs < examEndMs;
+              const inUploadGracePhase = hasStarted && nowMs >= examEndMs && nowMs < uploadEndMs;
+              const isPersonalExpired = hasStarted && nowMs >= uploadEndMs;
+
+              const isFrozen = isSubmitted || isEnded || isPersonalExpired;
 
               return (
                 <div
@@ -268,14 +309,24 @@ export function WrittenExamPortalView({
                             <CheckCircle2 className="h-3 w-3" /> জমা সম্পন্ন (ফ্রিজড)
                           </span>
                         )}
-                        {!isSubmitted && isEnded && (
+                        {!isSubmitted && (isEnded || isPersonalExpired) && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2.5 py-0.5 text-[11px] font-bold text-slate-700">
                             <Archive className="h-3 w-3" /> আর্কাইভ মোড (সময় শেষ)
                           </span>
                         )}
-                        {!isSubmitted && isLive && (
+                        {!isSubmitted && isLive && !hasStarted && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                            🟢 প্রশ্ন প্রস্তুত • পরীক্ষা শুরু করতে ক্লিক করুন
+                          </span>
+                        )}
+                        {!isSubmitted && isLive && inExamPhase && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
-                            🟢 পরীক্ষা চলছে • বাকি: {formatCountdownCompact(schedule.remainingMs)}
+                            ⏱ পরীক্ষা চলছে • বাকি: {formatCountdownCompact(examEndMs - nowMs)}
+                          </span>
+                        )}
+                        {!isSubmitted && isLive && inUploadGracePhase && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                            ⏰ টাইম আপ! PDF আপলোডের বাকি সময়: {formatCountdownCompact(uploadEndMs - nowMs)}
                           </span>
                         )}
                         {isUpcoming && (
@@ -301,61 +352,83 @@ export function WrittenExamPortalView({
                           <Lock className="h-4 w-4" />
                           <span>নির্ধারিত সময়ে প্রশ্ন প্রকাশিত হবে</span>
                         </div>
+                      ) : isSubmitted ? (
+                        <a
+                          href={submission.answerPdfUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-100 px-4 py-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-200"
+                        >
+                          <Archive className="h-4 w-4" />
+                          <span>জমাকৃত উত্তর ({submission.answerPdfName})</span>
+                        </a>
+                      ) : isEnded || isPersonalExpired ? (
+                        <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600">
+                          <Lock className="h-4 w-4" />
+                          <span>আর্কাইভ মোড • আপলোড বন্ধ</span>
+                        </div>
+                      ) : !hasStarted ? (
+                        <button
+                          type="button"
+                          onClick={() => handleStartWrittenExam(ex.id)}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700"
+                        >
+                          <Play className="h-4 w-4 fill-current" />
+                          <span>পরীক্ষা শুরু করুন (১ ঘণ্টা)</span>
+                        </button>
                       ) : (
                         <>
-                          {ex.questionPdfUrl ? (
-                            <a
-                              href={ex.questionPdfUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-2.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100"
-                            >
-                              <FileText className="h-4 w-4" />
-                              <span>প্রশ্নপত্র (PDF) দেখুন</span>
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </a>
+                          {inExamPhase ? (
+                            ex.questionPdfUrl ? (
+                              <a
+                                href={ex.questionPdfUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-2.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100"
+                              >
+                                <FileText className="h-4 w-4" />
+                                <span>প্রশ্নপত্র (PDF) দেখুন</span>
+                                <ExternalLink className="h-3.5 w-3.5" />
+                              </a>
+                            ) : (
+                              <span className="rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-500">
+                                প্রশ্নপত্র এখনো আপলোড হয়নি
+                              </span>
+                            )
                           ) : (
-                            <span className="rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-500">
-                              প্রশ্নপত্র এখনো আপলোড হয়নি
+                            <span className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-extrabold text-rose-700">
+                              <Clock className="h-4 w-4" />
+                              <span>টাইম আপ! প্রশ্ন হাইড করা হয়েছে</span>
                             </span>
                           )}
 
-                          {isSubmitted ? (
-                            <a
-                              href={submission.answerPdfUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-100 px-4 py-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-200"
-                            >
-                              <Archive className="h-4 w-4" />
-                              <span>জমাকৃত উত্তর ({submission.answerPdfName})</span>
-                            </a>
-                          ) : isLive ? (
-                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700">
-                              {uploadingExamId === ex.id ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : (
-                                <Upload className="h-4 w-4" />
-                              )}
-                              <span>
-                                {uploadingExamId === ex.id
-                                  ? 'আপলোড হচ্ছে...'
+                          <label
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold text-white shadow-sm ${
+                              inUploadGracePhase
+                                ? 'animate-pulse bg-rose-600 hover:bg-rose-700'
+                                : 'bg-emerald-600 hover:bg-emerald-700'
+                            }`}
+                          >
+                            {uploadingExamId === ex.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Upload className="h-4 w-4" />
+                            )}
+                            <span>
+                              {uploadingExamId === ex.id
+                                ? 'আপলোড হচ্ছে...'
+                                : inUploadGracePhase
+                                  ? 'এখনই উত্তরপত্র (PDF) আপলোড করুন'
                                   : 'আপনার উত্তরপত্র (PDF) আপলোড করুন'}
-                              </span>
-                              <input
-                                type="file"
-                                accept="application/pdf,.pdf"
-                                disabled={uploadingExamId === ex.id}
-                                className="hidden"
-                                onChange={(e) => handleUploadAnswer(ex, e.target.files?.[0])}
-                              />
-                            </label>
-                          ) : (
-                            <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600">
-                              <Lock className="h-4 w-4" />
-                              <span>আর্কাইভ মোড • আপলোড বন্ধ</span>
-                            </div>
-                          )}
+                            </span>
+                            <input
+                              type="file"
+                              accept="application/pdf,.pdf"
+                              disabled={uploadingExamId === ex.id}
+                              className="hidden"
+                              onChange={(e) => handleUploadAnswer(ex, e.target.files?.[0])}
+                            />
+                          </label>
                         </>
                       )}
                     </div>
