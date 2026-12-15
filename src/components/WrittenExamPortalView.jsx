@@ -9,6 +9,8 @@ import {
   KeyRound,
   Loader2,
   Lock,
+  Maximize2,
+  Minimize2,
   Play,
   Upload,
 } from 'lucide-react';
@@ -37,6 +39,7 @@ export function WrittenExamPortalView({
   const [uploadNotice, setUploadNotice] = useState('');
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [startedTimes, setStartedTimes] = useState({});
+  const [collapsedBoards, setCollapsedBoards] = useState({});
 
   useEffect(() => {
     const t = setInterval(() => setNowMs(Date.now()), 1000);
@@ -266,9 +269,16 @@ export function WrittenExamPortalView({
             </div>
           )}
 
-          {/* 8 Long Horizontal Model Cards / Rows */}
-          <div className="space-y-3">
-            {(effectivePortalState.exams || []).map((ex) => {
+          {/* 8 Long Horizontal Model Cards / Rows (Live/Active Exams expand into a large Interactive Board) */}
+          <div className="space-y-4">
+            {[...(effectivePortalState.exams || [])]
+              .sort((a, b) => {
+                const aLive = getExamScheduleStatus(a, nowMs).phase === 'live' && !submissionsMap.get(a.id);
+                const bLive = getExamScheduleStatus(b, nowMs).phase === 'live' && !submissionsMap.get(b.id);
+                if (aLive !== bLive) return aLive ? -1 : 1;
+                return (a.modelNo || 0) - (b.modelNo || 0);
+              })
+              .map((ex) => {
               const schedule = getExamScheduleStatus(ex, nowMs);
               const submission = submissionsMap.get(ex.id);
               const isSubmitted = Boolean(submission);
@@ -285,16 +295,17 @@ export function WrittenExamPortalView({
               const isPersonalExpired = hasStarted && nowMs >= uploadEndMs;
 
               const isFrozen = isSubmitted || isEnded || isPersonalExpired;
+              const isBoardOpen = isLive && hasStarted && !isSubmitted && !isPersonalExpired && !collapsedBoards[ex.id];
 
               return (
                 <div
                   key={ex.id}
-                  className={`rounded-2xl border p-4 shadow-2xs transition sm:p-5 font-bn ${
+                  className={`rounded-3xl border transition font-bn ${
                     isFrozen
-                      ? 'border-slate-200 bg-slate-50/90'
+                      ? 'border-slate-200 bg-slate-50/90 p-4 shadow-2xs sm:p-5'
                       : isLive
-                        ? 'border-emerald-300 bg-emerald-50/40 ring-1 ring-emerald-500/20'
-                        : 'border-slate-200 bg-white'
+                        ? 'border-2 border-emerald-500 bg-gradient-to-b from-emerald-50/60 via-white to-white p-5 shadow-md ring-2 ring-emerald-500/15 sm:p-6'
+                        : 'border-slate-200 bg-white p-4 shadow-2xs sm:p-5'
                   }`}
                 >
                   <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
@@ -316,7 +327,7 @@ export function WrittenExamPortalView({
                         )}
                         {!isSubmitted && isLive && !hasStarted && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
-                            🟢 প্রশ্ন প্রস্তুত • পরীক্ষা শুরু করতে ক্লিক করুন
+                            🟢 আজকের পরীক্ষা প্রস্তুত • শুরু করতে ক্লিক করুন
                           </span>
                         )}
                         {!isSubmitted && isLive && inExamPhase && (
@@ -336,7 +347,7 @@ export function WrittenExamPortalView({
                         )}
                       </div>
 
-                      <h3 className="text-base font-extrabold text-slate-900 sm:text-lg">
+                      <h3 className={`font-extrabold text-slate-900 ${isLive && !isFrozen ? 'text-lg sm:text-xl' : 'text-base sm:text-lg'}`}>
                         {ex.title}
                       </h3>
                       <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
@@ -345,7 +356,7 @@ export function WrittenExamPortalView({
                       </div>
                     </div>
 
-                    {/* Right: Question PDF & Answer Upload Controls */}
+                    {/* Right: Compact Action Controls */}
                     <div className="flex flex-wrap items-center gap-2.5">
                       {isUpcoming ? (
                         <div className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900">
@@ -371,68 +382,148 @@ export function WrittenExamPortalView({
                         <button
                           type="button"
                           onClick={() => handleStartWrittenExam(ex.id)}
-                          className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-extrabold text-white shadow-sm hover:bg-emerald-700"
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-extrabold text-white shadow-sm hover:bg-emerald-700"
                         >
                           <Play className="h-4 w-4 fill-current" />
                           <span>পরীক্ষা শুরু করুন (১ ঘণ্টা)</span>
                         </button>
                       ) : (
-                        <>
-                          {inExamPhase ? (
-                            ex.questionPdfUrl ? (
-                              <a
-                                href={ex.questionPdfUrl}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-2.5 text-xs font-bold text-indigo-800 hover:bg-indigo-100"
-                              >
-                                <FileText className="h-4 w-4" />
-                                <span>প্রশ্নপত্র (PDF) দেখুন</span>
-                                <ExternalLink className="h-3.5 w-3.5" />
-                              </a>
-                            ) : (
-                              <span className="rounded-xl border border-slate-200 bg-slate-100 px-3.5 py-2 text-xs font-semibold text-slate-500">
-                                প্রশ্নপত্র এখনো আপলোড হয়নি
-                              </span>
-                            )
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setCollapsedBoards((prev) => ({
+                              ...prev,
+                              [ex.id]: !prev[ex.id],
+                            }))
+                          }
+                          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+                        >
+                          {isBoardOpen ? (
+                            <>
+                              <Minimize2 className="h-4 w-4" />
+                              <span>বোর্ড ছোট করুন</span>
+                            </>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-extrabold text-rose-700">
-                              <Clock className="h-4 w-4" />
-                              <span>টাইম আপ! প্রশ্ন হাইড করা হয়েছে</span>
-                            </span>
+                            <>
+                              <Maximize2 className="h-4 w-4" />
+                              <span>পরীক্ষা বোর্ড বড় করুন</span>
+                            </>
                           )}
-
-                          <label
-                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-extrabold text-white shadow-sm ${
-                              inUploadGracePhase
-                                ? 'animate-pulse bg-rose-600 hover:bg-rose-700'
-                                : 'bg-emerald-600 hover:bg-emerald-700'
-                            }`}
-                          >
-                            {uploadingExamId === ex.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Upload className="h-4 w-4" />
-                            )}
-                            <span>
-                              {uploadingExamId === ex.id
-                                ? 'আপলোড হচ্ছে...'
-                                : inUploadGracePhase
-                                  ? 'এখনই উত্তরপত্র (PDF) আপলোড করুন'
-                                  : 'আপনার উত্তরপত্র (PDF) আপলোড করুন'}
-                            </span>
-                            <input
-                              type="file"
-                              accept="application/pdf,.pdf"
-                              disabled={uploadingExamId === ex.id}
-                              className="hidden"
-                              onChange={(e) => handleUploadAnswer(ex, e.target.files?.[0])}
-                            />
-                          </label>
-                        </>
+                        </button>
                       )}
                     </div>
                   </div>
+
+                  {/* Expanded Interactive Exam Board: Large Scrollable PDF + Side Upload Panel */}
+                  {isBoardOpen && (
+                    <div className="mt-5 grid gap-5 border-t border-emerald-200/80 pt-5 lg:grid-cols-12">
+                      {/* Left 8 cols: Large Scrollable Question PDF Board */}
+                      <div className="lg:col-span-8">
+                        {inExamPhase ? (
+                          ex.questionPdfUrl ? (
+                            <div className="overflow-hidden rounded-2xl border border-slate-300 bg-slate-100 shadow-inner">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-white px-4 py-2.5">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-slate-800">
+                                  <FileText className="h-4 w-4 text-indigo-600" />
+                                  <span>প্রশ্নপত্র বোর্ড (নিচে স্ক্রল করে সব প্রশ্ন দেখুন)</span>
+                                </span>
+                                <a
+                                  href={ex.questionPdfUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 hover:bg-indigo-100"
+                                >
+                                  <span>নতুন ট্যাবে খুলুন</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              </div>
+                              <iframe
+                                src={ex.questionPdfUrl}
+                                title={`${ex.title} প্রশ্নপত্র`}
+                                className="h-[520px] w-full bg-white sm:h-[680px]"
+                              />
+                            </div>
+                          ) : (
+                            <div className="flex h-64 items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-sm font-bold text-slate-500">
+                              প্রশ্নপত্র এখনো আপলোড হয়নি
+                            </div>
+                          )
+                        ) : (
+                          <div className="flex h-72 flex-col items-center justify-center rounded-2xl border-2 border-rose-200 bg-rose-50 p-6 text-center">
+                            <Clock className="h-12 w-12 text-rose-600" />
+                            <h4 className="mt-3 text-lg font-extrabold text-rose-900">
+                              ⏰ টাইম আপ! পরীক্ষার ১ ঘণ্টা সময় শেষ
+                            </h4>
+                            <p className="mt-1.5 max-w-md text-xs font-semibold text-rose-800">
+                              প্রশ্নপত্র হাইড করা হয়েছে। এখন ডানপাশের বাটন থেকে আপনার উত্তরপত্র (PDF) আপলোড করুন।
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Right 4 cols: Live Timer & PDF Answer Upload Board */}
+                      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 lg:col-span-4">
+                        <div className="space-y-4">
+                          <div
+                            className={`rounded-2xl p-4 text-center shadow-2xs ${
+                              inUploadGracePhase
+                                ? 'border border-rose-300 bg-rose-600 text-white'
+                                : 'border border-emerald-300 bg-white text-emerald-950'
+                            }`}
+                          >
+                            <div className="text-[11px] font-bold uppercase tracking-wide opacity-85">
+                              {inUploadGracePhase
+                                ? 'উত্তরপত্র আপলোডের বাকি সময়'
+                                : 'পরীক্ষার বাকি সময় (১ ঘণ্টা)'}
+                            </div>
+                            <div className="mt-1 text-2xl font-extrabold font-en">
+                              {formatCountdownCompact(
+                                inUploadGracePhase ? uploadEndMs - nowMs : examEndMs - nowMs
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="rounded-2xl border border-slate-200 bg-white p-4 text-xs leading-relaxed text-slate-600 space-y-1.5">
+                            <div className="font-extrabold text-slate-900">নির্দেশনা:</div>
+                            <p>১. বাম পাশের প্রশ্নপত্র স্ক্রল করে দেখে খাতায় লিখুন।</p>
+                            <p>২. ১ ঘণ্টা পর প্রশ্ন হাইড হয়ে যাবে ও উত্তরপত্র (PDF) আপলোডের জন্য ১৫ মিনিট সময় পাবেন।</p>
+                            <p>৩. PDF আপলোড করার সাথে সাথেই পরীক্ষা সম্পন্ন হয়ে ফ্রিজ হবে।</p>
+                          </div>
+                        </div>
+
+                        <label
+                          className={`flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl px-4 py-5 text-center text-white shadow-md transition ${
+                            inUploadGracePhase
+                              ? 'animate-pulse bg-rose-600 hover:bg-rose-700'
+                              : 'bg-emerald-600 hover:bg-emerald-700'
+                          }`}
+                        >
+                          {uploadingExamId === ex.id ? (
+                            <Loader2 className="h-7 w-7 animate-spin" />
+                          ) : (
+                            <Upload className="h-7 w-7" />
+                          )}
+                          <span className="text-sm font-extrabold">
+                            {uploadingExamId === ex.id
+                              ? 'আপলোড হচ্ছে...'
+                              : inUploadGracePhase
+                                ? 'এখনই উত্তরপত্র (PDF) আপলোড করুন'
+                                : 'উত্তরপত্র (PDF) আপলোড করুন'}
+                          </span>
+                          <span className="text-[11px] text-white/85">
+                            শুধুমাত্র PDF ফাইল নির্বাচন করুন
+                          </span>
+                          <input
+                            type="file"
+                            accept="application/pdf,.pdf"
+                            disabled={uploadingExamId === ex.id}
+                            className="hidden"
+                            onChange={(e) => handleUploadAnswer(ex, e.target.files?.[0])}
+                          />
+                        </label>
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })}
