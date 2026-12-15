@@ -15,6 +15,7 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  adminListWrittenExams,
   DEFAULT_WRITTEN_EXAMS,
   fetchWrittenPortalState,
   submitWrittenAnswer,
@@ -40,6 +41,7 @@ export function WrittenExamPortalView({
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [startedTimes, setStartedTimes] = useState({});
   const [collapsedBoards, setCollapsedBoards] = useState({});
+  const [adminExamsFallback, setAdminExamsFallback] = useState([]);
 
   useEffect(() => {
     const t = setInterval(() => setNowMs(Date.now()), 1000);
@@ -70,6 +72,13 @@ export function WrittenExamPortalView({
       loadPortal(portalToken, '');
     } else if (isAdminPreview && previewEnrollment) {
       loadPortal('', previewEnrollment.mobile || previewEnrollment.email || '');
+      adminListWrittenExams()
+        .then((rows) => {
+          if (Array.isArray(rows) && rows.length > 0) {
+            setAdminExamsFallback(rows);
+          }
+        })
+        .catch(() => {});
     }
   }, [portalToken, isAdminPreview, previewEnrollment, loadPortal]);
 
@@ -118,7 +127,11 @@ export function WrittenExamPortalView({
             ...previewEnrollment,
             status: previewEnrollment.status || 'pending',
           },
-          exams: portalState?.exams?.length ? portalState.exams : DEFAULT_WRITTEN_EXAMS,
+          exams: portalState?.exams?.length
+            ? portalState.exams
+            : adminExamsFallback.length
+              ? adminExamsFallback
+              : DEFAULT_WRITTEN_EXAMS,
           submissions: portalState?.submissions || [],
         }
       : portalState;
