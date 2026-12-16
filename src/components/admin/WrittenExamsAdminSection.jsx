@@ -26,7 +26,7 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState('');
   const [uploadingId, setUploadingId] = useState('');
-  const [filterExamId, setFilterExamId] = useState('all');
+  const [filterExamId, setFilterExamId] = useState('lged-w-1');
   const [notice, setNotice] = useState('');
   const [evaluatingSub, setEvaluatingSub] = useState(null);
   const [showManualUpload, setShowManualUpload] = useState(false);
@@ -231,12 +231,17 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
             ))}
           </div>
 
-          {/* Student Answer Submissions */}
+          {/* Student Answer Submissions — Organized Model-by-Model */}
           <div className="border-t border-slate-200 pt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-base font-extrabold text-slate-900 font-bn">
-                শিক্ষার্থীদের জমাকৃত উত্তরপত্র (PDF) ({visibleSubmissions.length}টি)
-              </h3>
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900 font-bn">
+                  LGED লিখিত পরীক্ষা — শিক্ষার্থীদের জমাকৃত উত্তরপত্র (PDF) ({visibleSubmissions.length}টি)
+                </h3>
+                <p className="text-[11px] text-slate-500 font-bn">
+                  প্রতিটি মডেলের উত্তরপত্র আলাদা ট্যাবে সাজানো আছে — নিচ থেকে মডেল নির্বাচন করুন।
+                </p>
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -246,19 +251,50 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
                   <UserPlus className="h-3.5 w-3.5" />
                   <span>{showManualUpload ? 'ফর্ম বন্ধ করুন' : 'ম্যানুয়ালি উত্তরপত্র যোগ করুন'}</span>
                 </button>
-                <select
-                  value={filterExamId}
-                  onChange={(e) => setFilterExamId(e.target.value)}
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 focus:border-indigo-600 focus:outline-none font-bn"
-                >
-                  <option value="all">সকল মডেল</option>
-                  {exams.map((ex) => (
-                    <option key={ex.id} value={ex.id}>
-                      মডেল {ex.modelNo}
-                    </option>
-                  ))}
-                </select>
               </div>
+            </div>
+
+            {/* Model-wise Tabs */}
+            <div className="mt-3 flex flex-wrap gap-2">
+              {exams.map((ex) => {
+                const count = submissions.filter((s) => s.writtenExamId === ex.id).length;
+                const active = filterExamId === ex.id;
+                return (
+                  <button
+                    key={ex.id}
+                    type="button"
+                    onClick={() => {
+                      setFilterExamId(ex.id);
+                      setManualExamId(ex.id);
+                    }}
+                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition font-bn ${
+                      active
+                        ? 'border-indigo-600 bg-indigo-600 text-white shadow-2xs'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-indigo-300 hover:bg-white'
+                    }`}
+                  >
+                    <span>মডেল {ex.modelNo}</span>
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold font-en ${
+                        active ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                      }`}
+                    >
+                      {count}
+                    </span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setFilterExamId('all')}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition font-bn ${
+                  filterExamId === 'all'
+                    ? 'border-slate-800 bg-slate-800 text-white shadow-2xs'
+                    : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-white'
+                }`}
+              >
+                <span>সকল মডেল ({submissions.length})</span>
+              </button>
             </div>
 
             {showManualUpload && (
