@@ -10,7 +10,7 @@ export function ExamQuestionPreviewSection({ customExams = [] }) {
   }, [customExams]);
 
   const [selectedId, setSelectedId] = useState('caab-model-3');
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(false);
   const [search, setSearch] = useState('');
 
   const selectedExam = useMemo(() => {

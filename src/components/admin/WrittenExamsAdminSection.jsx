@@ -2,8 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   ExternalLink,
   FileText,
+  Folder,
+  FolderOpen,
   Loader2,
   PenTool,
   Save,
@@ -27,6 +31,7 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
   const [savingId, setSavingId] = useState('');
   const [uploadingId, setUploadingId] = useState('');
   const [filterExamId, setFilterExamId] = useState('lged-w-1');
+  const [openSubFolder, setOpenSubFolder] = useState(''); // '' | 'questions' | 'submissions'
   const [notice, setNotice] = useState('');
   const [evaluatingSub, setEvaluatingSub] = useState(null);
   const [showManualUpload, setShowManualUpload] = useState(false);
@@ -158,9 +163,95 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
           <Loader2 className="h-4 w-4 animate-spin text-indigo-600" /> লোড হচ্ছে...
         </div>
       ) : (
-        <div className="mt-5 space-y-6">
-          <div className="space-y-3">
-            {exams.map((ex) => (
+        <div className="mt-5 space-y-4">
+          {/* Sub-folder 1 & 2 Selector Buttons (both collapsed by default) */}
+          <div className="grid gap-3 sm:grid-cols-2 font-bn">
+            <button
+              type="button"
+              onClick={() =>
+                setOpenSubFolder((prev) => (prev === 'questions' ? '' : 'questions'))
+              }
+              className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${
+                openSubFolder === 'questions'
+                  ? 'border-indigo-500 bg-indigo-50 ring-2 ring-indigo-500/20'
+                  : 'border-slate-200 bg-slate-50 hover:border-indigo-300 hover:bg-white'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                    openSubFolder === 'questions'
+                      ? 'bg-indigo-600 text-white'
+                      : 'bg-white text-indigo-700 border border-slate-200'
+                  }`}
+                >
+                  {openSubFolder === 'questions' ? (
+                    <FolderOpen className="h-4 w-4" />
+                  ) : (
+                    <Folder className="h-4 w-4" />
+                  )}
+                </div>
+                <div>
+                  <div className="text-sm font-extrabold text-slate-900">
+                    ফোল্ডার ১: প্রশ্নপত্র (PDF) আপলোড ও সেভ
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-500">
+                    LGED লিখিত মডেল ০১–০৮ প্রশ্ন ব্যবস্থাপনা
+                  </div>
+                </div>
+              </div>
+              {openSubFolder === 'questions' ? (
+                <ChevronUp className="h-4 w-4 text-indigo-700" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-slate-400" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setOpenSubFolder((prev) => (prev === 'submissions' ? '' : 'submissions'))
+              }
+              className={`flex cursor-pointer items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${
+                openSubFolder === 'submissions'
+                  ? 'border-rose-500 bg-rose-50 ring-2 ring-rose-500/20'
+                  : 'border-slate-200 bg-slate-50 hover:border-rose-300 hover:bg-white'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                    openSubFolder === 'submissions'
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-white text-rose-700 border border-slate-200'
+                  }`}
+                >
+                  {openSubFolder === 'submissions' ? (
+                    <FolderOpen className="h-4 w-4" />
+                  ) : (
+                    <Folder className="h-4 w-4" />
+                  )}
+                </div>
+                <div>
+                  <div className="text-sm font-extrabold text-slate-900">
+                    ফোল্ডার ২: শিক্ষার্থীদের জমাকৃত উত্তরপত্র ({submissions.length}টি)
+                  </div>
+                  <div className="text-[11px] font-medium text-slate-500">
+                    মডেলভিত্তিক খাতা, লাল-কলম মূল্যায়ন ও নম্বর প্রদান
+                  </div>
+                </div>
+              </div>
+              {openSubFolder === 'submissions' ? (
+                <ChevronUp className="h-4 w-4 text-rose-700" />
+              ) : (
+                <ChevronDown className="h-4 w-4 text-slate-400" />
+              )}
+            </button>
+          </div>
+
+          {openSubFolder === 'questions' && (
+            <div className="space-y-3 pt-2">
+              {exams.map((ex) => (
               <div
                 key={ex.id}
                 className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 font-bn"
@@ -228,10 +319,12 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
                   </div>
                 </div>
               </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           {/* Student Answer Submissions — Organized Model-by-Model */}
+          {openSubFolder === 'submissions' && (
           <div className="border-t border-slate-200 pt-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -468,6 +561,7 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
               </div>
             )}
           </div>
+          )}
         </div>
       )}
 
