@@ -1505,6 +1505,102 @@ export async function adminGetWrittenSubmissions(writtenExamId = 'all') {
   );
 }
 
+export async function adminSaveWrittenEvaluation({
+  submissionId,
+  evaluatedPdfUrl = '',
+  evaluatedPdfName = '',
+  obtainedMarks,
+  totalMarks = 50,
+  teacherComment = '',
+}) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_save_written_evaluation', {
+      p_token: getTeacherToken(),
+      p_submission_id: Number(submissionId),
+      p_evaluated_pdf_url: evaluatedPdfUrl || '',
+      p_evaluated_pdf_name: evaluatedPdfName || '',
+      p_obtained_marks: obtainedMarks !== '' && obtainedMarks !== null ? Number(obtainedMarks) : null,
+      p_total_marks: Number(totalMarks) || 50,
+      p_teacher_comment: teacherComment || '',
+    });
+    if (!error && data) {
+      return { ...data, date: formatDateBn(data.submittedAt) };
+    }
+    const msg = error?.message || '';
+    const isMissingRpc =
+      error?.code === 'PGRST202' ||
+      error?.code === '42883' ||
+      msg.includes('Could not find the function');
+    if (error && !isMissingRpc) {
+      throw new Error(cleanRpcError(error));
+    }
+  }
+
+  const all = readJson(WRITTEN_SUBMISSIONS_KEY, []);
+  const next = all.map((s) =>
+    s.id === submissionId
+      ? {
+          ...s,
+          evaluatedPdfUrl,
+          evaluatedPdfName,
+          obtainedMarks: obtainedMarks !== '' && obtainedMarks !== null ? Number(obtainedMarks) : null,
+          totalMarks: Number(totalMarks) || 50,
+          teacherComment,
+          evaluatedAt: new Date().toISOString(),
+        }
+      : s
+  );
+  writeJson(WRITTEN_SUBMISSIONS_KEY, next);
+  const updated = next.find((s) => s.id === submissionId);
+  return updated ? { ...updated, date: formatDateBn(updated.submittedAt) } : null;
+}
+
+export async function adminAddWrittenSubmission({
+  writtenExamId,
+  studentName,
+  mobile,
+  email,
+  answerPdfUrl,
+  answerPdfName,
+}) {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase.rpc('cp_admin_add_written_submission', {
+      p_token: getTeacherToken(),
+      p_written_exam_id: writtenExamId,
+      p_student_name: studentName,
+      p_mobile: mobile,
+      p_email: email,
+      p_answer_pdf_url: answerPdfUrl,
+      p_answer_pdf_name: answerPdfName,
+    });
+    if (!error && data) {
+      return { ...data, date: formatDateBn(data.submittedAt) };
+    }
+    const msg = error?.message || '';
+    const isMissingRpc =
+      error?.code === 'PGRST202' ||
+      error?.code === '42883' ||
+      msg.includes('Could not find the function');
+    if (error && !isMissingRpc) {
+      throw new Error(cleanRpcError(error));
+    }
+  }
+
+  const all = readJson(WRITTEN_SUBMISSIONS_KEY, []);
+  const row = {
+    id: Date.now(),
+    writtenExamId,
+    studentName: studentName.trim(),
+    mobile: mobile.trim(),
+    email: email.trim().toLowerCase(),
+    answerPdfUrl,
+    answerPdfName,
+    submittedAt: new Date().toISOString(),
+  };
+  writeJson(WRITTEN_SUBMISSIONS_KEY, [row, ...all]);
+  return { ...row, date: formatDateBn(row.submittedAt) };
+}
+
 export async function fetchWrittenPortalState({ portalToken = '', identifier = '' }) {
   if (isSupabaseConfigured && supabase) {
     const { data, error } = await supabase.rpc('cp_get_written_portal_state', {

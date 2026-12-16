@@ -381,15 +381,34 @@ export function WrittenExamPortalView({
                           <span>নির্ধারিত সময়ে প্রশ্ন প্রকাশিত হবে</span>
                         </div>
                       ) : isSubmitted ? (
-                        <a
-                          href={submission.answerPdfUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-100 px-4 py-2.5 text-xs font-bold text-emerald-900 hover:bg-emerald-200"
-                        >
-                          <Archive className="h-4 w-4" />
-                          <span>জমাকৃত উত্তর ({submission.answerPdfName})</span>
-                        </a>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a
+                            href={submission.answerPdfUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-100 px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-200"
+                          >
+                            <Archive className="h-4 w-4" />
+                            <span>জমাকৃত উত্তর ({submission.answerPdfName})</span>
+                          </a>
+                          {submission.obtainedMarks !== null && submission.obtainedMarks !== undefined && (
+                            <span className="inline-flex items-center rounded-xl bg-emerald-700 px-3 py-2 text-xs font-extrabold text-white">
+                              প্রাপ্ত নম্বর: {submission.obtainedMarks} / {submission.totalMarks || 50}
+                            </span>
+                          )}
+                          {submission.evaluatedPdfUrl && (
+                            <a
+                              href={submission.evaluatedPdfUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-800 hover:bg-rose-100"
+                            >
+                              <FileText className="h-4 w-4" />
+                              <span>মূল্যায়নকৃত উত্তরপত্র (PDF)</span>
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          )}
+                        </div>
                       ) : isEnded || isPersonalExpired ? (
                         <div className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600">
                           <Lock className="h-4 w-4" />

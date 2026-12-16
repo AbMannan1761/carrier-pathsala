@@ -1744,6 +1744,14 @@ create table if not exists public.written_submissions (
 alter table public.written_submissions enable row level security;
 revoke all on public.written_submissions from anon, authenticated;
 
+alter table public.written_submissions add column if not exists evaluated_pdf_url text;
+alter table public.written_submissions add column if not exists evaluated_pdf_name text;
+alter table public.written_submissions add column if not exists obtained_marks numeric;
+alter table public.written_submissions add column if not exists total_marks numeric default 50;
+alter table public.written_submissions add column if not exists teacher_comment text;
+alter table public.written_submissions add column if not exists evaluated_by text;
+alter table public.written_submissions add column if not exists evaluated_at timestamptz;
+
 -- Storage bucket for Written Exam Question & Answer PDFs
 insert into storage.buckets (id, name, public)
 values ('written-files', 'written-files', true)
@@ -1872,7 +1880,14 @@ begin
           'email', email,
           'answerPdfUrl', answer_pdf_url,
           'answerPdfName', answer_pdf_name,
-          'submittedAt', submitted_at
+          'submittedAt', submitted_at,
+          'evaluatedPdfUrl', evaluated_pdf_url,
+          'evaluatedPdfName', evaluated_pdf_name,
+          'obtainedMarks', obtained_marks,
+          'totalMarks', coalesce(total_marks, 50),
+          'teacherComment', teacher_comment,
+          'evaluatedBy', evaluated_by,
+          'evaluatedAt', evaluated_at
         )
         order by submitted_at desc
       )
@@ -1957,7 +1972,14 @@ begin
         'writtenExamId', s.written_exam_id,
         'answerPdfUrl', s.answer_pdf_url,
         'answerPdfName', s.answer_pdf_name,
-        'submittedAt', s.submitted_at
+        'submittedAt', s.submitted_at,
+        'evaluatedPdfUrl', s.evaluated_pdf_url,
+        'evaluatedPdfName', s.evaluated_pdf_name,
+        'obtainedMarks', s.obtained_marks,
+        'totalMarks', coalesce(s.total_marks, 50),
+        'teacherComment', s.teacher_comment,
+        'evaluatedBy', s.evaluated_by,
+        'evaluatedAt', s.evaluated_at
       )
     ),
     '[]'::jsonb
@@ -2048,6 +2070,149 @@ begin
 end;
 $$;
 
+create or replace function public.cp_admin_save_written_evaluation(
+  p_token text,
+  p_submission_id bigint,
+  p_evaluated_pdf_url text,
+  p_evaluated_pdf_name text,
+  p_obtained_marks numeric,
+  p_total_marks numeric default 50,
+  p_teacher_comment text default ''
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+declare
+  v_admin_name text;
+  v_row public.written_submissions;
+begin
+  v_admin_name := private.require_teacher_session(p_token);
+
+  update public.written_submissions
+  set
+    evaluated_pdf_url = nullif(trim(coalesce(p_evaluated_pdf_url, '')), ''),
+    evaluated_pdf_name = nullif(trim(coalesce(p_evaluated_pdf_name, '')), ''),
+    obtained_marks = p_obtained_marks,
+    total_marks = coalesce(p_total_marks, 50),
+    teacher_comment = trim(coalesce(p_teacher_comment, '')),
+    evaluated_by = v_admin_name,
+    evaluated_at = now()
+  where id = p_submission_id
+  returning * into v_row;
+
+  if not found then
+    raise exception 'SUBMISSION_NOT_FOUND: উত্তরপত্রটি পাওয়া যায়নি।';
+  end if;
+
+  return jsonb_build_object(
+    'id', v_row.id,
+    'enrollmentId', v_row.enrollment_id,
+    'writtenExamId', v_row.written_exam_id,
+    'studentName', v_row.student_name,
+    'mobile', v_row.mobile,
+    'email', v_row.email,
+    'answerPdfUrl', v_row.answer_pdf_url,
+    'answerPdfName', v_row.answer_pdf_name,
+    'submittedAt', v_row.submitted_at,
+    'evaluatedPdfUrl', v_row.evaluated_pdf_url,
+    'evaluatedPdfName', v_row.evaluated_pdf_name,
+    'obtainedMarks', v_row.obtained_marks,
+    'totalMarks', coalesce(v_row.total_marks, 50),
+    'teacherComment', v_row.teacher_comment,
+    'evaluatedBy', v_row.evaluated_by,
+    'evaluatedAt', v_row.evaluated_at
+  );
+end;
+$$;
+
+create or replace function public.cp_admin_add_written_submission(
+  p_token text,
+  p_written_exam_id text,
+  p_student_name text,
+  p_mobile text,
+  p_email text,
+  p_answer_pdf_url text,
+  p_answer_pdf_name text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, private
+as $$
+declare
+  v_name text := trim(coalesce(p_student_name, ''));
+  v_mobile text := regexp_replace(trim(coalesce(p_mobile, '')), '^88|\s|-|\+', '', 'g');
+  v_email text := lower(trim(coalesce(p_email, '')));
+  v_exam_id text := trim(coalesce(p_written_exam_id, ''));
+  v_enr_id bigint;
+  v_sub public.written_submissions;
+begin
+  perform private.require_teacher_session(p_token);
+
+  if length(v_name) < 2 then
+    raise exception 'INVALID_NAME: শিক্ষার্থীর নাম লিখুন।';
+  end if;
+  if v_exam_id = '' then
+    raise exception 'INVALID_EXAM: অনুগ্রহ করে মডেল পরীক্ষা নির্বাচন করুন।';
+  end if;
+
+  select id into v_enr_id
+  from public.course_enrollments
+  where (v_mobile <> '' and mobile = v_mobile)
+     or (v_email <> '' and lower(trim(email)) = v_email)
+  order by case when status = 'verified' then 0 else 1 end, created_at desc
+  limit 1;
+
+  if v_enr_id is not null then
+    insert into public.written_submissions (
+      enrollment_id, written_exam_id, student_name, mobile, email, answer_pdf_url, answer_pdf_name
+    )
+    values (
+      v_enr_id, v_exam_id, v_name, v_mobile, v_email,
+      trim(p_answer_pdf_url), trim(p_answer_pdf_name)
+    )
+    on conflict (enrollment_id, written_exam_id) do update set
+      student_name = excluded.student_name,
+      mobile = excluded.mobile,
+      email = excluded.email,
+      answer_pdf_url = excluded.answer_pdf_url,
+      answer_pdf_name = excluded.answer_pdf_name,
+      submitted_at = now()
+    returning * into v_sub;
+  else
+    insert into public.written_submissions (
+      enrollment_id, written_exam_id, student_name, mobile, email, answer_pdf_url, answer_pdf_name
+    )
+    values (
+      null, v_exam_id, v_name, v_mobile, v_email,
+      trim(p_answer_pdf_url), trim(p_answer_pdf_name)
+    )
+    returning * into v_sub;
+  end if;
+
+  return jsonb_build_object(
+    'id', v_sub.id,
+    'enrollmentId', v_sub.enrollment_id,
+    'writtenExamId', v_sub.written_exam_id,
+    'studentName', v_sub.student_name,
+    'mobile', v_sub.mobile,
+    'email', v_sub.email,
+    'answerPdfUrl', v_sub.answer_pdf_url,
+    'answerPdfName', v_sub.answer_pdf_name,
+    'submittedAt', v_sub.submitted_at,
+    'evaluatedPdfUrl', v_sub.evaluated_pdf_url,
+    'evaluatedPdfName', v_sub.evaluated_pdf_name,
+    'obtainedMarks', v_sub.obtained_marks,
+    'totalMarks', coalesce(v_sub.total_marks, 50),
+    'teacherComment', v_sub.teacher_comment,
+    'evaluatedBy', v_sub.evaluated_by,
+    'evaluatedAt', v_sub.evaluated_at
+  );
+end;
+$$;
+
 revoke all on function public.cp_admin_verify_course_enrollment(text, bigint) from public;
 revoke all on function public.cp_admin_delete_course_enrollment(text, bigint) from public;
 revoke all on function public.cp_admin_list_written_exams(text) from public;
@@ -2055,6 +2220,8 @@ revoke all on function public.cp_admin_upsert_written_exam(text, text, text, tex
 revoke all on function public.cp_admin_get_written_submissions(text, text) from public;
 revoke all on function public.cp_get_written_portal_state(text, text) from public;
 revoke all on function public.cp_submit_written_answer(text, text, text, text) from public;
+revoke all on function public.cp_admin_save_written_evaluation(text, bigint, text, text, numeric, numeric, text) from public;
+revoke all on function public.cp_admin_add_written_submission(text, text, text, text, text, text, text) from public;
 
 grant execute on function public.cp_admin_verify_course_enrollment(text, bigint) to anon, authenticated;
 grant execute on function public.cp_admin_delete_course_enrollment(text, bigint) to anon, authenticated;
@@ -2063,3 +2230,5 @@ grant execute on function public.cp_admin_upsert_written_exam(text, text, text, 
 grant execute on function public.cp_admin_get_written_submissions(text, text) to anon, authenticated;
 grant execute on function public.cp_get_written_portal_state(text, text) to anon, authenticated;
 grant execute on function public.cp_submit_written_answer(text, text, text, text) to anon, authenticated;
+grant execute on function public.cp_admin_save_written_evaluation(text, bigint, text, text, numeric, numeric, text) to anon, authenticated;
+grant execute on function public.cp_admin_add_written_submission(text, text, text, text, text, text, text) to anon, authenticated;

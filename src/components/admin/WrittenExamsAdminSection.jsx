@@ -1,18 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Calendar,
+  CheckCircle2,
   ExternalLink,
   FileText,
   Loader2,
+  PenTool,
   Save,
   Upload,
+  UserPlus,
+  X,
 } from 'lucide-react';
 import {
+  adminAddWrittenSubmission,
   adminGetWrittenSubmissions,
   adminListWrittenExams,
   adminUpsertWrittenExam,
   uploadWrittenPdfFile,
 } from '../../services/platformApi';
+import { WrittenAnswerEvaluatorModal } from './WrittenAnswerEvaluatorModal';
 
 export function WrittenExamsAdminSection({ refreshKey = 0 }) {
   const [exams, setExams] = useState([]);
@@ -22,6 +28,14 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
   const [uploadingId, setUploadingId] = useState('');
   const [filterExamId, setFilterExamId] = useState('all');
   const [notice, setNotice] = useState('');
+  const [evaluatingSub, setEvaluatingSub] = useState(null);
+  const [showManualUpload, setShowManualUpload] = useState(false);
+  const [manualExamId, setManualExamId] = useState('lged-w-1');
+  const [manualName, setManualName] = useState('');
+  const [manualMobile, setManualMobile] = useState('');
+  const [manualEmail, setManualEmail] = useState('');
+  const [manualFile, setManualFile] = useState(null);
+  const [manualSaving, setManualSaving] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -77,6 +91,38 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
       setNotice(`ত্রুটি: ${err?.message || 'PDF আপলোড করা যায়নি।'}`);
     } finally {
       setUploadingId('');
+    }
+  };
+
+  const handleManualSubmission = async (e) => {
+    e.preventDefault();
+    if (!manualName.trim() || !manualFile) {
+      setNotice('ত্রুটি: শিক্ষার্থীর নাম এবং উত্তরপত্র PDF ফাইল নির্বাচন করুন।');
+      return;
+    }
+    setManualSaving(true);
+    setNotice('');
+    try {
+      const uploaded = await uploadWrittenPdfFile(manualFile, 'answers');
+      const added = await adminAddWrittenSubmission({
+        writtenExamId: manualExamId,
+        studentName: manualName.trim(),
+        mobile: manualMobile.trim(),
+        email: manualEmail.trim(),
+        answerPdfUrl: uploaded.url,
+        answerPdfName: uploaded.name,
+      });
+      setSubmissions((prev) => [added, ...prev.filter((s) => s.id !== added.id)]);
+      setManualName('');
+      setManualMobile('');
+      setManualEmail('');
+      setManualFile(null);
+      setShowManualUpload(false);
+      setNotice(`✓ "${added.studentName}"-এর উত্তরপত্র (${uploaded.name}) ম্যানুয়ালি যুক্ত হয়েছে! এখন "মূল্যায়ন করুন" বাটনে ক্লিক করে খাতা দেখতে পারবেন।`);
+    } catch (err) {
+      setNotice(`ত্রুটি: ${err?.message || 'ম্যানুয়ালি উত্তরপত্র যুক্ত করা যায়নি।'}`);
+    } finally {
+      setManualSaving(false);
     }
   };
 
@@ -191,19 +237,105 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
               <h3 className="text-base font-extrabold text-slate-900 font-bn">
                 শিক্ষার্থীদের জমাকৃত উত্তরপত্র (PDF) ({visibleSubmissions.length}টি)
               </h3>
-              <select
-                value={filterExamId}
-                onChange={(e) => setFilterExamId(e.target.value)}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 focus:border-indigo-600 focus:outline-none font-bn"
-              >
-                <option value="all">সকল মডেল</option>
-                {exams.map((ex) => (
-                  <option key={ex.id} value={ex.id}>
-                    মডেল {ex.modelNo}
-                  </option>
-                ))}
-              </select>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowManualUpload((prev) => !prev)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700 font-bn"
+                >
+                  <UserPlus className="h-3.5 w-3.5" />
+                  <span>{showManualUpload ? 'ফর্ম বন্ধ করুন' : 'ম্যানুয়ালি উত্তরপত্র যোগ করুন'}</span>
+                </button>
+                <select
+                  value={filterExamId}
+                  onChange={(e) => setFilterExamId(e.target.value)}
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 focus:border-indigo-600 focus:outline-none font-bn"
+                >
+                  <option value="all">সকল মডেল</option>
+                  {exams.map((ex) => (
+                    <option key={ex.id} value={ex.id}>
+                      মডেল {ex.modelNo}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
+
+            {showManualUpload && (
+              <form
+                onSubmit={handleManualSubmission}
+                className="mt-4 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 font-bn"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="text-xs font-extrabold text-indigo-950">
+                    ম্যানুয়ালি শিক্ষার্থীর উত্তরপত্র (PDF) যুক্ত করুন (ইমেইল বা সরাসরি প্রাপ্ত খাতা)
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setShowManualUpload(false)}
+                    className="rounded-lg p-1 text-slate-400 hover:bg-white hover:text-slate-700"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  <select
+                    value={manualExamId}
+                    onChange={(e) => setManualExamId(e.target.value)}
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800"
+                  >
+                    {exams.map((ex) => (
+                      <option key={ex.id} value={ex.id}>
+                        মডেল {ex.modelNo}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    required
+                    value={manualName}
+                    onChange={(e) => setManualName(e.target.value)}
+                    placeholder="শিক্ষার্থীর নাম *"
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium"
+                  />
+                  <input
+                    type="tel"
+                    value={manualMobile}
+                    onChange={(e) => setManualMobile(e.target.value)}
+                    placeholder="মোবাইল নম্বর"
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium font-en"
+                  />
+                  <input
+                    type="email"
+                    value={manualEmail}
+                    onChange={(e) => setManualEmail(e.target.value)}
+                    placeholder="ইমেইল / জিমেইল"
+                    className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium font-en"
+                  />
+                  <input
+                    type="file"
+                    required
+                    accept="application/pdf,.pdf"
+                    onChange={(e) => setManualFile(e.target.files?.[0] || null)}
+                    className="rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium"
+                  />
+                </div>
+                <div className="mt-3 flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={manualSaving}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-60"
+                  >
+                    {manualSaving ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" />
+                    )}
+                    <span>{manualSaving ? 'আপলোড হচ্ছে...' : 'উত্তরপত্র যুক্ত করুন'}</span>
+                  </button>
+                </div>
+              </form>
+            )}
 
             {visibleSubmissions.length === 0 ? (
               <div className="mt-3 rounded-2xl bg-slate-50 p-5 text-center text-xs font-semibold text-slate-500 font-bn">
@@ -211,48 +343,111 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
               </div>
             ) : (
               <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[680px] text-left text-xs">
+                <table className="w-full min-w-[920px] text-left text-xs">
                   <thead>
                     <tr className="border-b border-slate-200 text-slate-500 font-bn">
                       <th className="py-2.5 pr-3">মডেল</th>
                       <th className="py-2.5 pr-3">শিক্ষার্থী</th>
                       <th className="py-2.5 pr-3">মোবাইল ও ইমেইল</th>
                       <th className="py-2.5 pr-3">উত্তরপত্র PDF</th>
+                      <th className="py-2.5 pr-3">শিক্ষকের মূল্যায়ন</th>
+                      <th className="py-2.5 pr-3">মূল্যায়নকৃত উত্তরপত্র</th>
+                      <th className="py-2.5 pr-3">প্রদানকৃত নম্বর</th>
                       <th className="py-2.5">জমার সময়</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-bn">
-                    {visibleSubmissions.map((sub) => (
-                      <tr key={sub.id}>
-                        <td className="py-2.5 pr-3 font-bold text-indigo-700">
-                          {sub.writtenExamId}
-                        </td>
-                        <td className="py-2.5 pr-3 font-bold text-slate-900">{sub.studentName}</td>
-                        <td className="py-2.5 pr-3 font-en">
-                          <div>{sub.mobile}</div>
-                          <div className="text-[11px] text-slate-500">{sub.email}</div>
-                        </td>
-                        <td className="py-2.5 pr-3">
-                          <a
-                            href={sub.answerPdfUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            download={sub.answerPdfName}
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-800 hover:bg-emerald-100"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                            <span>{sub.answerPdfName || 'উত্তরপত্র দেখুন'}</span>
-                          </a>
-                        </td>
-                        <td className="py-2.5 text-slate-500">{sub.date}</td>
-                      </tr>
-                    ))}
+                    {visibleSubmissions.map((sub) => {
+                      const isEvaluated =
+                        sub.obtainedMarks !== null && sub.obtainedMarks !== undefined;
+                      return (
+                        <tr key={sub.id}>
+                          <td className="py-2.5 pr-3 font-bold text-indigo-700">
+                            {sub.writtenExamId}
+                          </td>
+                          <td className="py-2.5 pr-3 font-bold text-slate-900">{sub.studentName}</td>
+                          <td className="py-2.5 pr-3 font-en">
+                            <div>{sub.mobile}</div>
+                            <div className="text-[11px] text-slate-500">{sub.email}</div>
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <a
+                              href={sub.answerPdfUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              download={sub.answerPdfName}
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-800 hover:bg-emerald-100"
+                            >
+                              <ExternalLink className="h-3 w-3" />
+                              <span>{sub.answerPdfName || 'উত্তরপত্র দেখুন'}</span>
+                            </a>
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            <button
+                              type="button"
+                              onClick={() => setEvaluatingSub(sub)}
+                              className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 font-bold shadow-2xs ${
+                                isEvaluated
+                                  ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                  : 'bg-rose-600 text-white hover:bg-rose-700'
+                              }`}
+                            >
+                              <PenTool className="h-3 w-3" />
+                              <span>{isEvaluated ? 'পুনঃমূল্যায়ন' : 'মূল্যায়ন করুন'}</span>
+                            </button>
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            {sub.evaluatedPdfUrl ? (
+                              <a
+                                href={sub.evaluatedPdfUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                download={sub.evaluatedPdfName}
+                                className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-bold text-indigo-800 hover:bg-indigo-100"
+                              >
+                                <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                                <span>মূল্যায়নকৃত PDF</span>
+                              </a>
+                            ) : (
+                              <span className="text-[11px] font-semibold text-slate-400">
+                                মূল্যায়ন হয়নি
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-2.5 pr-3">
+                            {isEvaluated ? (
+                              <span className="inline-flex items-center rounded-lg bg-emerald-100 px-2.5 py-1 font-extrabold text-emerald-900 font-en">
+                                {sub.obtainedMarks} / {sub.totalMarks || 50}
+                              </span>
+                            ) : (
+                              <span className="text-[11px] font-semibold text-slate-400">—</span>
+                            )}
+                          </td>
+                          <td className="py-2.5 text-slate-500">{sub.date}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             )}
           </div>
         </div>
+      )}
+
+      {evaluatingSub && (
+        <WrittenAnswerEvaluatorModal
+          submission={evaluatingSub}
+          onClose={() => setEvaluatingSub(null)}
+          onSaved={(updated) => {
+            if (updated) {
+              setSubmissions((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+              setNotice(
+                `✓ "${updated.studentName}"-এর মূল্যায়ন সেভ হয়েছে (প্রাপ্ত নম্বর: ${updated.obtainedMarks} / ${updated.totalMarks || 50})!`
+              );
+            }
+          }}
+        />
       )}
     </section>
   );
