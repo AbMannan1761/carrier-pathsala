@@ -91,7 +91,10 @@ export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
   let current = null;
 
   for (const line of lines) {
-    const qMatch = line.match(/^([0-9০-৯]+)[.)।]\s*(.+)$/);
+    // Question line: "1. ...", "১। ...", "(1) ...", "প্রশ্ন ১: ...", "Q1. ..."
+    const qMatch = line.match(
+      /^(?:প্রশ্ন\s*|Q\.?\s*)?\(?([0-9০-৯]+)\)?[.)।:]\s*(.+)$/i
+    );
     if (qMatch) {
       if (current && current.options.length >= 2 && current.correctIndex >= 0) {
         questions.push(current);
@@ -107,25 +110,15 @@ export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
       continue;
     }
 
-    const optMatch = line.match(/^\(?([কখগঘABCDabcd])[.)]\s*(.+)$/);
-    if (optMatch && current) {
-      // Split inline multiple options on the same line (e.g. "ক. opt1 খ. opt2" or "(x+2)(x-5)খ. (x-2)(x+5)")
-      const parts = line
-        .split(/(?=(?:\([খগঘBCD]\)|[খগঘ][.)]\s+|\s+[BCD][.)]\s+))/g)
-        .map((p) => p.trim())
-        .filter(Boolean);
-      for (const part of parts) {
-        const subOpt = part.match(/^\(?([কখগঘABCDabcd])[.)]\s*(.+)$/);
-        if (subOpt) {
-          current.options.push(subOpt[2].trim());
-        }
-      }
-      continue;
-    }
+    // Answer line: "সঠিক উত্তর: খ", "উত্তর: খ", "Ans: B", or standalone "খ" after options
+    const ansMatch =
+      line.match(
+        /^(?:সঠিক\s*)?(?:উত্তর|Ans(?:wer)?)\s*(?:[:：.\-]|ঃ)?\s*\(?([কখগঘABCDabcd])[.)]?\s*(.*)$/i
+      ) ||
+      (current && current.options.length >= 2 && current.correctIndex < 0
+        ? line.match(/^\(?([কখগঘABCDabcd])\)?[.)।]?$/)
+        : null);
 
-    const ansMatch = line.match(
-      /^(?:সঠিক\s*)?(?:উত্তর|Answer)\s*(?:[:：]|ঃ)\s*\(?([কখগঘABCDabcd])[.)]?\s*(.*)$/i
-    );
     if (ansMatch && current) {
       const key = ansMatch[1];
       if (key in OPTION_MAP) {
@@ -135,6 +128,22 @@ export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
       const expParts = rest.split(/ব্যাখ্যা\s*(?:[:：]|ঃ)|Explanation\s*[:：]/i);
       if (expParts.length > 1) {
         current.explanation = expParts[1].trim();
+      }
+      continue;
+    }
+
+    // Option line: "ক. ...", "ক) ...", "(ক) ...", "A. ...", including multiple inline options
+    const optMatch = line.match(/^\(?([কখগঘABCDabcd])[.)।:]\s*(.+)$/);
+    if (optMatch && current) {
+      const parts = line
+        .split(/(?=(?:\([কখগঘBCD]\)|[খগঘ][.)।:]\s*|\s+[BCD][.)।:]\s+))/g)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      for (const part of parts) {
+        const subOpt = part.match(/^\(?([কখগঘABCDabcd])[.)।:]\s*(.+)$/);
+        if (subOpt) {
+          current.options.push(subOpt[2].trim());
+        }
       }
       continue;
     }
