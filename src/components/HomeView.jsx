@@ -74,7 +74,7 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
       .then((res) => {
         if (active && res) setSiteStats(res);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       active = false;
     };
@@ -109,6 +109,7 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
   const [lockedModalExam, setLockedModalExam] = useState(null);
   const [showArchivedExams, setShowArchivedExams] = useState(false);
   const [tonightPendingNotice, setTonightPendingNotice] = useState(false);
+  const [homeCategory, setHomeCategory] = useState('ALL');
 
   const tonightUploadedExam =
     exams.find((ex) => ex.id === 'caab-model-3') ||
@@ -141,6 +142,22 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
       getExamScheduleStatus(ex, nowMs).phase !== 'ended'
   );
   const archivedExams = exams.filter((ex) => getExamScheduleStatus(ex, nowMs).phase === 'ended');
+
+  const homeCategories = [
+    { id: 'ALL', label: 'সকল পরীক্ষা' },
+    { id: 'WRITTEN', label: 'লিখিত (LGED / HED)' },
+    ...Array.from(new Set(activeExams.map((ex) => ex.category).filter(Boolean))).map((cat) => ({
+      id: cat,
+      label: cat,
+    })),
+  ];
+
+  const visibleHomeExams =
+    homeCategory === 'ALL'
+      ? activeExams
+      : homeCategory === 'WRITTEN'
+        ? []
+        : activeExams.filter((ex) => ex.category === homeCategory);
 
   const handleCopyExamLink = async (examId) => {
     try {
@@ -266,8 +283,30 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
           </button>
         </div>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {/* Category Filter Tabs (includes teacher-uploaded MCQ & Written) */}
+        <div className="mt-5 flex flex-wrap gap-2 font-bn">
+          {homeCategories.map((cat) => {
+            const active = homeCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setHomeCategory(cat.id)}
+                className={`cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-bold transition ${
+                  active
+                    ? 'border-emerald-600 bg-emerald-600 text-white shadow-2xs'
+                    : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300'
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {/* Featured Card #1: LGED / HED Written Batch (100 Tk) */}
+          {(homeCategory === 'ALL' || homeCategory === 'WRITTEN') && (
           <div className="flex flex-col justify-between rounded-3xl border-2 border-amber-400 bg-gradient-to-b from-amber-50 via-white to-emerald-50/40 p-6 shadow-md ring-2 ring-amber-400/20 transition hover:-translate-y-1 hover:shadow-lg">
             <div>
               <div className="flex items-center justify-between gap-2">
@@ -310,8 +349,10 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
               </button>
             </div>
           </div>
+          )}
 
-          {/* Featured Card #2: Tonight 8:00 PM Live Model Test (50 Marks • 25 Min • 30 Min Window) */}
+          {/* Featured Card #2: Tonight 8:00 PM Live Model Test (50 Marks • 25 Min) */}
+          {homeCategory === 'ALL' && tonightSchedule.phase !== 'ended' && (
           <div className="flex flex-col justify-between rounded-3xl border-2 border-emerald-500 bg-gradient-to-b from-emerald-50 via-white to-teal-50/40 p-6 shadow-md ring-2 ring-emerald-500/20 transition hover:-translate-y-1 hover:shadow-lg">
             <div>
               <div className="flex items-center justify-between gap-2">
@@ -374,13 +415,12 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
                   }
                   setTonightPendingNotice(true);
                 }}
-                className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold shadow-sm transition font-bn ${
-                  tonightSchedule.phase === 'ended'
+                className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-extrabold shadow-sm transition font-bn ${tonightSchedule.phase === 'ended'
                     ? 'bg-slate-200 text-slate-600 hover:bg-slate-300'
                     : tonightSchedule.phase === 'upcoming'
                       ? 'bg-amber-100 text-amber-950 hover:bg-amber-200'
                       : 'bg-emerald-600 text-white hover:bg-emerald-700'
-                }`}
+                  }`}
               >
                 {tonightSchedule.phase === 'upcoming' ? (
                   <>
@@ -401,8 +441,9 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
               </button>
             </div>
           </div>
+          )}
 
-          {activeExams.map((ex) => (
+          {visibleHomeExams.map((ex) => (
             <div
               key={ex.id}
               className="flex flex-col justify-between rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
@@ -410,11 +451,10 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`rounded-lg px-2.5 py-1 text-xs font-bold font-en ${
-                      ex.category === 'CAAB'
+                    className={`rounded-lg px-2.5 py-1 text-xs font-bold font-en ${ex.category === 'CAAB'
                         ? 'bg-emerald-600 text-white'
                         : 'bg-emerald-100 text-emerald-800'
-                    }`}
+                      }`}
                   >
                     {ex.category}
                   </span>
@@ -475,13 +515,12 @@ export function HomeView({ exams = [], onStartExam, onNavigate }) {
                         }
                         onStartExam(ex.id);
                       }}
-                      className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition font-bn ${
-                        isEnded
+                      className={`flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-3 text-sm font-bold transition font-bn ${isEnded
                           ? 'bg-slate-200 text-slate-600 hover:bg-slate-300'
                           : isUpcoming
                             ? 'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100'
                             : 'bg-slate-900 text-white hover:bg-emerald-600'
-                      }`}
+                        }`}
                     >
                       {isEnded ? (
                         <>

@@ -201,6 +201,22 @@ export function QuestionUploaderSection({
                 onChange={(e) => setCategory(e.target.value)}
                 className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none font-bn"
               />
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {['CAAB', 'LGED', 'গণিত', 'ইংরেজি', 'বাংলা', 'সাধারণ জ্ঞান'].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setCategory(preset)}
+                    className={`cursor-pointer rounded-lg px-2 py-0.5 text-[11px] font-bold transition font-bn ${
+                      category === preset
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 

@@ -67,7 +67,14 @@ export function ExamSetupView({
   const [copiedLink, setCopiedLink] = useState(false);
   const [showLockModal, setShowLockModal] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
   const configCardRef = useRef(null);
+
+  const categories = ['ALL', ...Array.from(new Set(exams.map((ex) => ex.category).filter(Boolean)))];
+  const filteredExams =
+    selectedCategory === 'ALL'
+      ? exams
+      : exams.filter((ex) => ex.category === selectedCategory);
 
   const handleExamCardClick = (examId) => {
     onSelectExam(examId);
@@ -125,10 +132,43 @@ export function ExamSetupView({
       <div className="grid gap-8 lg:grid-cols-12">
         {/* Exam List (below config card on mobile so login/start is immediately visible) */}
         <div className="order-2 space-y-4 lg:order-1 lg:col-span-7">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 font-en">
-            Available Question Sets ({exams.length})
-          </h2>
-          {exams.map((ex) => {
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 font-en">
+              Available Question Sets ({filteredExams.length})
+            </h2>
+          </div>
+
+          {/* Dynamic Category Filter Tabs (includes teacher-uploaded exams) */}
+          <div className="flex flex-wrap gap-2 font-bn">
+            {categories.map((cat) => {
+              const count =
+                cat === 'ALL' ? exams.length : exams.filter((ex) => ex.category === cat).length;
+              const active = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setSelectedCategory(cat)}
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
+                    active
+                      ? 'border-emerald-600 bg-emerald-600 text-white shadow-2xs'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-300'
+                  }`}
+                >
+                  <span>{cat === 'ALL' ? 'সকল পরীক্ষা' : cat}</span>
+                  <span
+                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-extrabold font-en ${
+                      active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {filteredExams.map((ex) => {
             const isSelected = ex.id === selectedExam.id;
             return (
               <button
