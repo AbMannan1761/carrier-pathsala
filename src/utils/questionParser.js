@@ -209,10 +209,15 @@ export function normalizeExamQuestions(questions = []) {
       const str = String(opt || '').trim();
       if (!str) continue;
       const parts = str
-        .split(/(?=(?:\([কখগঘBCD]\)|[খগঘ][.)]\s+|\s+[BCD][.)]\s+))/g)
-        .map((p) => p.replace(/^\(?[কখগঘABCDabcd][.)]\s*/, '').trim())
-        .filter(Boolean);
-      expanded.push(...parts);
+        .split(/(?=(?:\([কখগঘBCD]\)|[খগঘ][.)](?:\s+|$)|\s+[BCD][.)](?:\s+|$)))/g)
+        .map((p) => p.replace(/^\(?[কখগঘABCDabcd][.)]\s*/, '').trim());
+      for (const piece of parts) {
+        if (piece) {
+          expanded.push(piece);
+        } else {
+          expanded.push('(সমীকরণ অসম্পূর্ণ)');
+        }
+      }
     }
 
     if (expanded.length > rawOpts.length) {
