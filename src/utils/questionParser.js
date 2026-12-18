@@ -147,6 +147,34 @@ export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
   return questions;
 }
 
+/**
+ * Splits any glued inline options in already-saved questions (e.g. "(x+2)(x-5)খ. (x-2)(x+5)")
+ * into 4 separate clean options.
+ */
+export function normalizeExamQuestions(questions = []) {
+  if (!Array.isArray(questions)) return [];
+  return questions.map((q) => {
+    const rawOpts = Array.isArray(q?.options) ? q.options : [];
+    if (rawOpts.length >= 4) return q;
+
+    const expanded = [];
+    for (const opt of rawOpts) {
+      const str = String(opt || '').trim();
+      if (!str) continue;
+      const parts = str
+        .split(/(?=(?:\([কখগঘBCD]\)|[খগঘ][.)]\s+|\s+[BCD][.)]\s+))/g)
+        .map((p) => p.replace(/^\(?[কখগঘABCDabcd][.)]\s*/, '').trim())
+        .filter(Boolean);
+      expanded.push(...parts);
+    }
+
+    if (expanded.length > rawOpts.length) {
+      return { ...q, options: expanded };
+    }
+    return q;
+  });
+}
+
 export function exportExamToCSV(exam) {
   const headers = [
     'ID',

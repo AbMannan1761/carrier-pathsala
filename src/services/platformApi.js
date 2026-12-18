@@ -1,4 +1,5 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabaseClient';
+import { normalizeExamQuestions } from '../utils/questionParser';
 
 const TEACHER_TOKEN_KEY = 'cp_teacher_token';
 const STUDENT_TOKEN_KEY = 'cp_student_token';
@@ -164,7 +165,7 @@ export async function fetchInitialPublicData() {
             durationMinutes: row.duration_minutes,
             positiveMark: Number(row.positive_mark),
             negativeMark: Number(row.negative_mark),
-            questions: row.questions || [],
+            questions: normalizeExamQuestions(row.questions || []),
             isCustom: true,
           }))
         : [];
@@ -187,7 +188,10 @@ export async function fetchInitialPublicData() {
   return {
     hasAdmin: localTeachers.length > 0,
     resultPublished: localStorage.getItem(LOCAL_KEYS.resultPublished) === 'true',
-    customExams: readJson(LOCAL_KEYS.exams, []),
+    customExams: readJson(LOCAL_KEYS.exams, []).map((ex) => ({
+      ...ex,
+      questions: normalizeExamQuestions(ex.questions || []),
+    })),
     googleForms: readJson(LOCAL_KEYS.forms, []),
     schemaNeedsUpgrade: false,
   };
