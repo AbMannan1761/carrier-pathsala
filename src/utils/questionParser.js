@@ -47,14 +47,30 @@ export async function extractTextFromDocx(arrayBuffer) {
   const paragraphs = xmlDoc.getElementsByTagName('w:p');
   const lines = [];
   for (let i = 0; i < paragraphs.length; i++) {
-    const texts = paragraphs[i].getElementsByTagName('w:t');
     let line = '';
-    for (let j = 0; j < texts.length; j++) {
-      line += texts[j].textContent || '';
-    }
-    if (line.trim()) {
-      lines.push(line.trim());
-    }
+    const walk = (node) => {
+      if (!node) return;
+      if (node.nodeName === 'w:t') {
+        line += node.textContent || '';
+        return;
+      }
+      if (node.nodeName === 'w:tab') {
+        line += ' ';
+        return;
+      }
+      if (node.nodeName === 'w:br' || node.nodeName === 'w:cr') {
+        line += '\n';
+        return;
+      }
+      const children = node.childNodes || [];
+      for (let c = 0; c < children.length; c++) {
+        walk(children[c]);
+      }
+    };
+    walk(paragraphs[i]);
+    line.split(/\r?\n/).forEach((part) => {
+      if (part.trim()) lines.push(part.trim());
+    });
   }
   return lines.join('\n');
 }
@@ -93,7 +109,17 @@ export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
 
     const optMatch = line.match(/^\(?([কখগঘABCDabcd])[.)]\s*(.+)$/);
     if (optMatch && current) {
-      current.options.push(optMatch[2].trim());
+      // Split inline multiple options on the same line (e.g. "ক. opt1 খ. opt2" or "(x+2)(x-5)খ. (x-2)(x+5)")
+      const parts = line
+        .split(/(?=(?:\([খগঘBCD]\)|[খগঘ][.)]\s+|\s+[BCD][.)]\s+))/g)
+        .map((p) => p.trim())
+        .filter(Boolean);
+      for (const part of parts) {
+        const subOpt = part.match(/^\(?([কখগঘABCDabcd])[.)]\s*(.+)$/);
+        if (subOpt) {
+          current.options.push(subOpt[2].trim());
+        }
+      }
       continue;
     }
 
