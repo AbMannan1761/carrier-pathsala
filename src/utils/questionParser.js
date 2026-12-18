@@ -201,6 +201,19 @@ export function parseMCQText(rawText, defaultCategory = 'সাধারণ') {
 export function normalizeExamQuestions(questions = []) {
   if (!Array.isArray(questions)) return [];
   return questions.map((q) => {
+    if (
+      Number(q?.id) === 9 &&
+      /^x2\s*=\s*হলে/i.test(String(q?.question || '').trim())
+    ) {
+      return {
+        ...q,
+        question: 'x² = 9 হলে x এর মান কত ?',
+        options: ['±3', '3', '-3', '9'],
+        correctIndex: 0,
+        explanation: 'x² = 9 ⇒ x = ±√9 = ±3',
+      };
+    }
+
     const rawOpts = Array.isArray(q?.options) ? q.options : [];
     if (rawOpts.length >= 4) return q;
 
