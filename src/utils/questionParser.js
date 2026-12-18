@@ -47,27 +47,65 @@ export async function extractTextFromDocx(arrayBuffer) {
   const paragraphs = xmlDoc.getElementsByTagName('w:p');
   const lines = [];
   for (let i = 0; i < paragraphs.length; i++) {
-    let line = '';
-    const walk = (node) => {
-      if (!node) return;
-      if (node.nodeName === 'w:t') {
-        line += node.textContent || '';
-        return;
+    const extractNode = (node) => {
+      if (!node) return '';
+      const name = node.nodeName;
+      if (name === 'w:t' || name === 'm:t') {
+        return node.textContent || '';
       }
-      if (node.nodeName === 'w:tab') {
-        line += ' ';
-        return;
+      if (name === 'w:tab') {
+        return ' ';
       }
-      if (node.nodeName === 'w:br' || node.nodeName === 'w:cr') {
-        line += '\n';
-        return;
+      if (name === 'w:br' || name === 'w:cr') {
+        return '\n';
       }
+      if (name === 'm:f') {
+        let num = '';
+        let den = '';
+        const ch = node.childNodes || [];
+        for (let k = 0; k < ch.length; k++) {
+          if (ch[k].nodeName === 'm:num') num = extractNode(ch[k]);
+          if (ch[k].nodeName === 'm:den') den = extractNode(ch[k]);
+        }
+        return `${num}/${den}`;
+      }
+      if (name === 'm:sSup') {
+        let base = '';
+        let sup = '';
+        const ch = node.childNodes || [];
+        for (let k = 0; k < ch.length; k++) {
+          if (ch[k].nodeName === 'm:e') base = extractNode(ch[k]);
+          if (ch[k].nodeName === 'm:sup') sup = extractNode(ch[k]);
+        }
+        return `${base}^${sup}`;
+      }
+      if (name === 'm:sSub') {
+        let base = '';
+        let sub = '';
+        const ch = node.childNodes || [];
+        for (let k = 0; k < ch.length; k++) {
+          if (ch[k].nodeName === 'm:e') base = extractNode(ch[k]);
+          if (ch[k].nodeName === 'm:sub') sub = extractNode(ch[k]);
+        }
+        return `${base}_${sub}`;
+      }
+      if (name === 'm:rad') {
+        let rad = '';
+        const ch = node.childNodes || [];
+        for (let k = 0; k < ch.length; k++) {
+          if (ch[k].nodeName === 'm:e') rad = extractNode(ch[k]);
+        }
+        return `√(${rad})`;
+      }
+      let out = '';
       const children = node.childNodes || [];
       for (let c = 0; c < children.length; c++) {
-        walk(children[c]);
+        out += extractNode(children[c]);
       }
+      return out;
     };
-    walk(paragraphs[i]);
+
+    const line = extractNode(paragraphs[i]);
     line.split(/\r?\n/).forEach((part) => {
       if (part.trim()) lines.push(part.trim());
     });
