@@ -267,7 +267,7 @@ export function WrittenAnswerEvaluatorModal({ submission, onClose, onSaved }) {
       setLoadingPdf(true);
       setPdfError('');
       try {
-        const url = submission?.answerPdfUrl;
+        const url = submission?.evaluatedPdfUrl || submission?.answerPdfUrl;
         if (!url) throw new Error('উত্তরপত্রের PDF পাওয়া যায়নি।');
 
         let bytes;
@@ -378,7 +378,7 @@ export function WrittenAnswerEvaluatorModal({ submission, onClose, onSaved }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-900/80 backdrop-blur-xs">
+    <div className="fixed inset-0 z-[70] flex flex-col bg-slate-900/80 backdrop-blur-xs">
       {/* Top Studio Header & Red-Pen Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm sm:px-6">
         <div>
