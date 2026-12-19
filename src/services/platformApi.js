@@ -1355,7 +1355,7 @@ export async function uploadWrittenPdfFile(file, folder = 'submissions') {
       const path = `${folder}/${safeName}`;
       const { error } = await supabase.storage.from('written-files').upload(path, file, {
         cacheControl: '3600',
-        upsert: true,
+        upsert: false,
         contentType: file.type || 'application/pdf',
       });
       if (!error) {
@@ -1535,7 +1535,12 @@ export async function adminSaveWrittenEvaluation({
       error?.code === 'PGRST202' ||
       error?.code === '42883' ||
       msg.includes('Could not find the function');
-    if (error && !isMissingRpc) {
+    if (isMissingRpc) {
+      throw new Error(
+        'Supabase ডাটাবেসে মূল্যায়ন ফাংশন (cp_admin_save_written_evaluation) এখনো চালু নেই। অনুগ্রহ করে Supabase SQL Editor-এ আপডেট করা supabase-schema.sql একবার Run করুন।'
+      );
+    }
+    if (error) {
       throw new Error(cleanRpcError(error));
     }
   }
@@ -1585,7 +1590,12 @@ export async function adminAddWrittenSubmission({
       error?.code === 'PGRST202' ||
       error?.code === '42883' ||
       msg.includes('Could not find the function');
-    if (error && !isMissingRpc) {
+    if (isMissingRpc) {
+      throw new Error(
+        'Supabase ডাটাবেসে ম্যানুয়াল উত্তরপত্র ফাংশন (cp_admin_add_written_submission) এখনো চালু নেই। অনুগ্রহ করে Supabase SQL Editor-এ supabase-schema.sql একবার Run করুন।'
+      );
+    }
+    if (error) {
       throw new Error(cleanRpcError(error));
     }
   }

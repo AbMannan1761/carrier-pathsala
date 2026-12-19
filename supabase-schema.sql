@@ -1769,6 +1769,13 @@ create policy "Public upload written-files"
   to anon, authenticated
   with check (bucket_id = 'written-files');
 
+drop policy if exists "Public update written-files" on storage.objects;
+create policy "Public update written-files"
+  on storage.objects for update
+  to anon, authenticated
+  using (bucket_id = 'written-files')
+  with check (bucket_id = 'written-files');
+
 create or replace function public.cp_admin_list_written_exams(p_token text)
 returns jsonb
 language plpgsql

@@ -35,7 +35,7 @@ function PageCanvas({
   useEffect(() => {
     let cancelled = false;
     const render = async () => {
-      const viewport = pdfPage.getViewport({ scale: 1.5 });
+      const viewport = pdfPage.getViewport({ scale: 1.35 });
       const bg = bgCanvasRef.current;
       const draw = drawCanvasRef.current;
       if (!bg || !draw || cancelled) return;
@@ -331,7 +331,7 @@ export function WrittenAnswerEvaluatorModal({ submission, onClose, onSaved }) {
 
           const w = comp.width;
           const h = comp.height;
-          const imgData = comp.toDataURL('image/jpeg', 0.85);
+          const imgData = comp.toDataURL('image/jpeg', 0.78);
           if (!doc) {
             doc = new jsPDF({
               orientation: w > h ? 'l' : 'p',
@@ -363,6 +363,10 @@ export function WrittenAnswerEvaluatorModal({ submission, onClose, onSaved }) {
         totalMarks: Number(totalMarks) || 50,
         teacherComment,
       });
+
+      if (!updated) {
+        throw new Error('মূল্যায়ন ডাটাবেসে সেভ হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।');
+      }
 
       onSaved?.(updated);
       onClose?.();
