@@ -22,6 +22,7 @@ import {
   adminUpsertWrittenExam,
   uploadWrittenPdfFile,
 } from '../../services/platformApi';
+import { formatCountdownCompact, getExamScheduleStatus } from '../exam/examUtils';
 import { WrittenAnswerEvaluatorModal } from './WrittenAnswerEvaluatorModal';
 
 export function WrittenExamsAdminSection({ refreshKey = 0 }) {
@@ -41,6 +42,12 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
   const [manualEmail, setManualEmail] = useState('');
   const [manualFile, setManualFile] = useState(null);
   const [manualSaving, setManualSaving] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -135,6 +142,11 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
     filterExamId === 'all'
       ? submissions
       : submissions.filter((s) => s.writtenExamId === filterExamId);
+
+  const nextFocusExamId =
+    exams.find((ex) => getExamScheduleStatus(ex, nowMs).phase === 'live')?.id ||
+    exams.find((ex) => getExamScheduleStatus(ex, nowMs).phase === 'upcoming')?.id ||
+    '';
 
   return (
     <section className="rounded-3xl border border-indigo-200 bg-white p-6 shadow-sm sm:p-8">
@@ -251,10 +263,19 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
 
           {openSubFolder === 'questions' && (
             <div className="space-y-3 pt-2">
-              {exams.map((ex) => (
+              {exams.map((ex) => {
+                const schedule = getExamScheduleStatus(ex, nowMs);
+                const isNextFocus = ex.id === nextFocusExamId;
+                return (
               <div
                 key={ex.id}
-                className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 font-bn"
+                className={`rounded-2xl border p-4 font-bn transition ${
+                  isNextFocus && schedule.phase === 'live'
+                    ? 'border-2 border-emerald-500 bg-emerald-50/40 ring-2 ring-emerald-500/15'
+                    : isNextFocus
+                      ? 'border-2 border-amber-400 bg-amber-50/40 ring-2 ring-amber-400/20'
+                      : 'border-slate-200 bg-slate-50/70'
+                }`}
               >
                 <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
                   <div className="min-w-0 flex-1 space-y-1">
@@ -262,6 +283,26 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
                       <span className="rounded-lg bg-indigo-700 px-2 py-0.5 text-xs font-bold text-white">
                         মডেল {ex.modelNo}
                       </span>
+                      {schedule.phase === 'live' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                          🟢 চলমান • বাকি: {formatCountdownCompact(schedule.remainingMs)}
+                        </span>
+                      )}
+                      {isNextFocus && schedule.phase === 'upcoming' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-extrabold text-white">
+                          🎯 পরবর্তী পরীক্ষা • শুরু হতে বাকি: {formatCountdownCompact(schedule.remainingMs)}
+                        </span>
+                      )}
+                      {!isNextFocus && schedule.phase === 'upcoming' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                          আসন্ন
+                        </span>
+                      )}
+                      {schedule.phase === 'ended' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600">
+                          ✓ সম্পন্ন
+                        </span>
+                      )}
                       <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600">
                         <Calendar className="h-3.5 w-3.5 text-indigo-600" />
                         {ex.examDateLabel}
@@ -319,7 +360,8 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
                   </div>
                 </div>
               </div>
-              ))}
+                );
+              })}
             </div>
           )}
 

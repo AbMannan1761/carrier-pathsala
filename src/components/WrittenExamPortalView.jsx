@@ -286,22 +286,30 @@ export function WrittenExamPortalView({
             </div>
           )}
 
-          {/* 8 Long Horizontal Model Cards / Rows (Live/Active Exams expand into a large Interactive Board) */}
+          {/* 8 Long Horizontal Model Cards / Rows (Live/Next Exam highlighted with countdown) */}
           <div className="space-y-4">
-            {[...(effectivePortalState.exams || [])]
-              .sort((a, b) => {
-                const aLive = getExamScheduleStatus(a, nowMs).phase === 'live' && !submissionsMap.get(a.id);
-                const bLive = getExamScheduleStatus(b, nowMs).phase === 'live' && !submissionsMap.get(b.id);
-                if (aLive !== bLive) return aLive ? -1 : 1;
-                return (a.modelNo || 0) - (b.modelNo || 0);
-              })
-              .map((ex) => {
+            {(() => {
+              const allExamsList = [...(effectivePortalState.exams || [])];
+              const nextUpcomingId =
+                allExamsList.find((item) => getExamScheduleStatus(item, nowMs).phase === 'upcoming')?.id || '';
+              return allExamsList
+                .sort((a, b) => {
+                  const aLive = getExamScheduleStatus(a, nowMs).phase === 'live' && !submissionsMap.get(a.id);
+                  const bLive = getExamScheduleStatus(b, nowMs).phase === 'live' && !submissionsMap.get(b.id);
+                  if (aLive !== bLive) return aLive ? -1 : 1;
+                  const aNext = a.id === nextUpcomingId;
+                  const bNext = b.id === nextUpcomingId;
+                  if (aNext !== bNext) return aNext ? -1 : 1;
+                  return (a.modelNo || 0) - (b.modelNo || 0);
+                })
+                .map((ex) => {
               const schedule = getExamScheduleStatus(ex, nowMs);
               const submission = submissionsMap.get(ex.id);
               const isSubmitted = Boolean(submission);
               const isEnded = schedule.phase === 'ended';
               const isLive = schedule.phase === 'live';
               const isUpcoming = schedule.phase === 'upcoming';
+              const isNextUpcoming = isUpcoming && ex.id === nextUpcomingId;
 
               const startedAtMs = isLive && !isSubmitted ? getStartedAt(ex.id) : 0;
               const hasStarted = startedAtMs > 0;
@@ -322,7 +330,9 @@ export function WrittenExamPortalView({
                       ? 'border-slate-200 bg-slate-50/90 p-4 shadow-2xs sm:p-5'
                       : isLive
                         ? 'border-2 border-emerald-500 bg-gradient-to-b from-emerald-50/60 via-white to-white p-5 shadow-md ring-2 ring-emerald-500/15 sm:p-6'
-                        : 'border-slate-200 bg-white p-4 shadow-2xs sm:p-5'
+                        : isNextUpcoming
+                          ? 'border-2 border-amber-400 bg-gradient-to-b from-amber-50/60 via-white to-white p-5 shadow-md ring-2 ring-amber-400/20 sm:p-6'
+                          : 'border-slate-200 bg-white p-4 shadow-2xs sm:p-5'
                   }`}
                 >
                   <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
@@ -357,9 +367,14 @@ export function WrittenExamPortalView({
                             ⏰ টাইম আপ! PDF আপলোডের বাকি সময়: {formatCountdownCompact(uploadEndMs - nowMs)}
                           </span>
                         )}
-                        {isUpcoming && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
-                            ⏳ শুরু হতে বাকি: {formatCountdownCompact(schedule.remainingMs)}
+                        {isNextUpcoming && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-3 py-0.5 text-[11px] font-extrabold text-white shadow-2xs">
+                            🎯 পরবর্তী পরীক্ষা • শুরু হতে বাকি: {formatCountdownCompact(schedule.remainingMs)}
+                          </span>
+                        )}
+                        {isUpcoming && !isNextUpcoming && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-600">
+                            📅 আসন্ন পরীক্ষা
                           </span>
                         )}
                       </div>
@@ -598,7 +613,8 @@ export function WrittenExamPortalView({
                   )}
                 </div>
               );
-            })}
+            });
+            })()}
           </div>
         </div>
       )}
