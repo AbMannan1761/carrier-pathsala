@@ -28,13 +28,18 @@ serve(async (req) => {
       );
     }
 
-    const { to, studentName, trxId, portalUrl } = await req.json();
-    if (!to || !portalUrl) {
-      return new Response(
-        JSON.stringify({ sent: false, error: 'Recipient email and portalUrl are required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    const {
+      type = 'portal-link',
+      to,
+      studentName,
+      trxId,
+      portalUrl,
+      examTitle,
+      obtainedMarks,
+      totalMarks,
+      teacherComment,
+      evaluatedPdfUrl,
+    } = await req.json();
 
     const transporter = nodemailer.createTransport({
       host: 'smtp.gmail.com',
@@ -45,6 +50,67 @@ serve(async (req) => {
         pass: gmailPass,
       },
     });
+
+    if (type === 'written-evaluation') {
+      if (!to) {
+        return new Response(
+          JSON.stringify({ sent: false, error: 'Recipient email is required' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      const pct = totalMarks ? Math.round((Number(obtainedMarks || 0) / Number(totalMarks)) * 100) : 0;
+      const evalHtml = `
+        <div style="font-family: 'Hind Siliguri', Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #d1fae5; border-radius: 18px; overflow: hidden; background: #ffffff;">
+          <div style="background: linear-gradient(135deg, #064e3b, #047857); color: #ffffff; padding: 24px;">
+            <h2 style="margin: 0; font-size: 20px;">Career Pathshala — লিখিত পরীক্ষার ফলাফল ও মূল্যায়ন রিপোর্ট ✓</h2>
+            <p style="margin: 6px 0 0; opacity: 0.9; font-size: 13px;">${examTitle || 'LGED / HED লিখিত অনলাইন মডেল পরীক্ষা'}</p>
+          </div>
+          <div style="padding: 24px; color: #0f172a; line-height: 1.65; font-size: 14px;">
+            <p>আসসালামু আলাইকুম <strong>${studentName || 'শিক্ষার্থী'}</strong>,</p>
+            <p>আপনার লিখিত পরীক্ষার উত্তরপত্র শিক্ষকের মাধ্যমে মূল্যায়ন সম্পন্ন হয়েছে। নিচে আপনার ফলাফল রিপোর্ট দেওয়া হলো:</p>
+            <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 14px; padding: 16px; margin: 18px 0; text-align: center;">
+              <div style="font-size: 12px; color: #065f46; font-weight: bold;">প্রাপ্ত নম্বর</div>
+              <div style="font-size: 32px; font-weight: 800; color: #047857; margin: 4px 0;">${obtainedMarks} / ${totalMarks || 50}</div>
+              <div style="font-size: 13px; color: #065f46; font-weight: bold;">শতকরা হার: ${pct}%</div>
+            </div>
+            ${
+              teacherComment
+                ? `<div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 12px 16px; margin: 14px 0; font-size: 13px; color: #78350f;"><strong>শিক্ষকের মন্তব্য:</strong> ${teacherComment}</div>`
+                : ''
+            }
+            ${
+              evaluatedPdfUrl
+                ? `<div style="text-align: center; margin: 22px 0;">
+                    <a href="${evaluatedPdfUrl}" style="display: inline-block; background: #e11d48; color: #ffffff; text-decoration: none; font-weight: bold; padding: 13px 24px; border-radius: 12px; font-size: 14px;">
+                      লাল-কলমে মূল্যায়নকৃত উত্তরপত্র (PDF) দেখুন →
+                    </a>
+                  </div>`
+                : ''
+            }
+            <p style="margin-top: 18px; font-size: 13px; color: #334155;">শুভেচ্ছান্তে,<br/><strong>Career Pathshala (ক্যারিয়ার পাঠশালা)</strong></p>
+          </div>
+        </div>
+      `;
+
+      await transporter.sendMail({
+        from: `Career Pathshala <${gmailUser}>`,
+        to,
+        subject: `Career Pathshala — লিখিত পরীক্ষার ফলাফল (${obtainedMarks}/${totalMarks || 50}) ✓`,
+        html: evalHtml,
+      });
+
+      return new Response(JSON.stringify({ sent: true }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    if (!to || !portalUrl) {
+      return new Response(
+        JSON.stringify({ sent: false, error: 'Recipient email and portalUrl are required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
 
     const html = `
       <div style="font-family: 'Hind Siliguri', Arial, sans-serif; max-width: 580px; margin: auto; border: 1px solid #d1fae5; border-radius: 18px; overflow: hidden; background: #ffffff;">

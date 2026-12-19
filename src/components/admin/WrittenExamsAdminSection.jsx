@@ -9,6 +9,7 @@ import {
   Folder,
   FolderOpen,
   Loader2,
+  Mail,
   PenTool,
   Save,
   Upload,
@@ -22,6 +23,7 @@ import {
   adminUpsertWrittenExam,
   uploadWrittenPdfFile,
 } from '../../services/platformApi';
+import { isSupabaseConfigured, supabase } from '../../lib/supabaseClient';
 import { formatCountdownCompact, getExamScheduleStatus } from '../exam/examUtils';
 import { WrittenAnswerEvaluatorModal } from './WrittenAnswerEvaluatorModal';
 
@@ -42,6 +44,7 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
   const [manualEmail, setManualEmail] = useState('');
   const [manualFile, setManualFile] = useState(null);
   const [manualSaving, setManualSaving] = useState(false);
+  const [emailingSubId, setEmailingSubId] = useState(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {
@@ -136,6 +139,64 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
     } finally {
       setManualSaving(false);
     }
+  };
+
+  const handleSendEvaluationEmail = async (sub) => {
+    if (!sub?.email) {
+      setNotice('ত্রুটি: শিক্ষার্থীর ইমেইল ঠিকানা পাওয়া যায়নি।');
+      return;
+    }
+    const examObj = exams.find((ex) => ex.id === sub.writtenExamId);
+    const examTitle = examObj?.title || sub.writtenExamId;
+    const total = sub.totalMarks || 50;
+    const marks = sub.obtainedMarks ?? 0;
+
+    setEmailingSubId(sub.id);
+    setNotice('');
+    if (isSupabaseConfigured && supabase) {
+      try {
+        const { data, error } = await supabase.functions.invoke('send-portal-email', {
+          body: {
+            type: 'written-evaluation',
+            to: sub.email,
+            studentName: sub.studentName,
+            examTitle,
+            obtainedMarks: marks,
+            totalMarks: total,
+            teacherComment: sub.teacherComment || '',
+            evaluatedPdfUrl: sub.evaluatedPdfUrl || '',
+          },
+        });
+        if (!error && data?.sent) {
+          setEmailingSubId(null);
+          setNotice(
+            `✓ "${sub.studentName}"-এর ইমেইলে (${sub.email}) রেজাল্ট রিপোর্ট ও মূল্যায়নকৃত PDF পাঠানো হয়েছে!`
+          );
+          return;
+        }
+      } catch {
+        // Fall back to mailto below
+      }
+    }
+
+    setEmailingSubId(null);
+    const pct = total ? Math.round((Number(marks) / Number(total)) * 100) : 0;
+    const subject = encodeURIComponent(
+      `Career Pathshala — লিখিত পরীক্ষার ফলাফল ও মূল্যায়ন রিপোর্ট (${marks}/${total})`
+    );
+    const body = encodeURIComponent(
+      `আসসালামু আলাইকুম ${sub.studentName},\n\n` +
+        `আপনার "${examTitle}" পরীক্ষার উত্তরপত্র মূল্যায়ন সম্পন্ন হয়েছে।\n\n` +
+        `📊 ফলাফল রিপোর্ট:\n` +
+        `• প্রাপ্ত নম্বর: ${marks} / ${total} (${pct}%)\n` +
+        (sub.teacherComment ? `• শিক্ষকের মন্তব্য: ${sub.teacherComment}\n` : '') +
+        (sub.evaluatedPdfUrl
+          ? `\n📄 মূল্যায়নকৃত উত্তরপত্র (PDF) দেখুন ও ডাউনলোড করুন:\n${sub.evaluatedPdfUrl}\n`
+          : '') +
+        `\nশুভেচ্ছান্তে,\nCareer Pathshala (ক্যারিয়ার পাঠশালা)`
+    );
+    window.location.href = `mailto:${encodeURIComponent(sub.email)}?subject=${subject}&body=${body}`;
+    setNotice(`✓ "${sub.studentName}"-এর জন্য ইমেইল অ্যাপে রেজাল্ট রিপোর্ট ও PDF লিংক প্রস্তুত করা হয়েছে।`);
   };
 
   const visibleSubmissions =
@@ -524,7 +585,8 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
                       <th className="py-2.5 pr-3">শিক্ষকের মূল্যায়ন</th>
                       <th className="py-2.5 pr-3">মূল্যায়নকৃত উত্তরপত্র</th>
                       <th className="py-2.5 pr-3">প্রদানকৃত নম্বর</th>
-                      <th className="py-2.5">জমার সময়</th>
+                      <th className="py-2.5 pr-3">জমার সময়</th>
+                      <th className="py-2.5">ইমেইল রিপোর্ট</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 font-bn">
@@ -594,7 +656,29 @@ export function WrittenExamsAdminSection({ refreshKey = 0 }) {
                               <span className="text-[11px] font-semibold text-slate-400">—</span>
                             )}
                           </td>
-                          <td className="py-2.5 text-slate-500">{sub.date}</td>
+                          <td className="py-2.5 pr-3 text-slate-500">{sub.date}</td>
+                          <td className="py-2.5">
+                            {isEvaluated ? (
+                              <button
+                                type="button"
+                                disabled={emailingSubId === sub.id}
+                                onClick={() => handleSendEvaluationEmail(sub)}
+                                className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-bold text-white shadow-2xs hover:bg-emerald-700 disabled:opacity-60"
+                                title="ফলাফল রিপোর্ট ও মূল্যায়নকৃত PDF ইমেইলে পাঠান"
+                              >
+                                {emailingSubId === sub.id ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Mail className="h-3 w-3" />
+                                )}
+                                <span>ইমেইল পাঠান</span>
+                              </button>
+                            ) : (
+                              <span className="text-[11px] font-semibold text-slate-400">
+                                আগে মূল্যায়ন করুন
+                              </span>
+                            )}
+                          </td>
                         </tr>
                       );
                     })}
